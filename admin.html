@@ -35,24 +35,21 @@ button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--str
 button:hover{border-color:rgba(77,163,255,.5)}
 button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
 button:disabled{opacity:.5;cursor:default}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;padding:18px 0 30px}
-.card{position:relative;display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:var(--card);border:1px solid var(--stroke);cursor:pointer;transition:transform .22s,border-color .22s,box-shadow .22s;animation:in .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*30ms);-webkit-tap-highlight-color:transparent}
-@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.card:hover{transform:translateY(-3px);border-color:rgba(77,163,255,.45);box-shadow:0 22px 44px -30px rgba(0,0,0,.85)}
-.card:active{transform:scale(.99)}
-.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.card .head{display:flex;gap:11px;align-items:flex-start}
-.avatar{position:relative;overflow:hidden;flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:17px;font-weight:700;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:11px;padding:18px 0 30px}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 8px;border-radius:16px;background:var(--card);border:1px solid var(--stroke);cursor:pointer;font:inherit;color:var(--text);text-align:center;appearance:none;-webkit-appearance:none;transition:transform .2s,border-color .2s,box-shadow .2s;animation:in .35s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*22ms);-webkit-tap-highlight-color:transparent}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.tile:hover{transform:translateY(-2px);border-color:rgba(77,163,255,.45);box-shadow:0 16px 30px -22px rgba(0,0,0,.8)}
+.tile:active{transform:scale(.97)}
+.tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.avatar{position:relative;overflow:hidden;flex:none;display:grid;place-items:center;font-weight:700;color:#fff}
 .avatar span{position:relative;z-index:0}
 .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.tile .avatar{width:48px;height:48px;border-radius:13px;font-size:18px}
+.tile b{font-size:11px;font-weight:600;line-height:1.3;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.tile .edited{position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--accent);border:1px solid var(--bg)}
 .names{min-width:0;flex:1}
-.names b{display:block;font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
 .pkgid{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pills{display:flex;flex-wrap:wrap;gap:5px}
-.pill{padding:2px 7px;border-radius:6px;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10px;background:rgba(255,255,255,.06);border:1px solid var(--stroke);color:var(--muted)}
-@media (prefers-color-scheme:light){.pill{background:rgba(16,32,64,.04)}}
-.desc{margin:0;font-size:12.5px;line-height:1.55;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.edited{position:absolute;top:12px;right:12px;font-size:9.5px;letter-spacing:.04em;padding:2px 7px;border-radius:99px;background:rgba(77,163,255,.14);border:1px solid rgba(77,163,255,.3);color:var(--accent)}
+.sheet-card .avatar{width:46px;height:46px;border-radius:13px;font-size:17px}
 .empty{grid-column:1/-1;text-align:center;padding:50px 20px;color:var(--muted);font-size:13px}
 dialog.sheet{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;display:none}
 dialog.sheet[open]{display:flex;align-items:flex-end;justify-content:center}
@@ -130,7 +127,7 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
   const $ = s => document.querySelector(s);
   const API = 'https://api.github.com/repos/WhyWhySeeYa/repo/contents/meta.json';
   const KEY = 'repo-meta-v1', TKEY = 'repo-gh-token';
-  let PKGS = [], META = {}, DRAFT = {}, ORIG = {}, cur = null;
+  let PKGS = [], META = {}, DRAFT = {}, RAW = {}, EFF = {}, cur = null;
   const editor = $('#editor');
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -159,7 +156,7 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
     clearTimeout(status._t); status._t = setTimeout(() => el.classList.remove('show'), 4200);
   }
 
-  function eff(p, f) { const o = DRAFT[p.id] || {}; return o[f] || ORIG[p.id][f] || ''; }
+  function eff(p, f) { const o = DRAFT[p.id] || {}; return o[f] || (EFF[p.id] || {})[f] || (RAW[p.id] || {})[f] || ''; }
   function same(a, b) {
     const ka = Object.keys(a || {}).sort(), kb = Object.keys(b || {}).sort();
     return ka.length === kb.length && ka.every((k, i) => k === kb[i] && a[k] === b[k]);
@@ -169,19 +166,15 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
   function avatarHTML(name, id, icon) {
     const [a, b] = grad(id);
     const img = /^(https:\/\/|icons\/)/i.test(icon) ? `<img src="${esc(icon)}" alt="" loading="lazy" onerror="this.remove()">` : '';
-    return `<div class="avatar" style="background:linear-gradient(135deg,${a},${b})">${img}<span>${esc(letter(name))}</span></div>`;
+    return `<span class="avatar" style="background:linear-gradient(135deg,${a},${b})">${img}<span>${esc(letter(name))}</span></span>`;
   }
 
-  function cardHTML(p, i) {
-    const edited = isDirty(p);
-    return `<article class="card" data-id="${esc(p.id)}" tabindex="0" style="--i:${Math.min(i, 12)}">
-      ${edited ? '<span class="edited">已修改</span>' : ''}
-      <div class="head">${avatarHTML(eff(p, 'name'), p.id, eff(p, 'icon'))}
-        <div class="names"><b>${esc(eff(p, 'name'))}</b><div class="pkgid">${esc(p.id)}</div></div>
-      </div>
-      <div class="pills"><span class="pill">${esc(eff(p, 'section') || '—')}</span><span class="pill">v${esc(p.version)}</span>${p.size ? `<span class="pill">${fmtSize(p.size)}</span>` : ''}</div>
-      <p class="desc">${esc(eff(p, 'description') || '未提供描述')}</p>
-    </article>`;
+  function tileHTML(p, i) {
+    return `<button class="tile" data-id="${esc(p.id)}" type="button" style="--i:${Math.min(i, 16)}">
+      ${isDirty(p) ? '<span class="edited"></span>' : ''}
+      ${avatarHTML(eff(p, 'name'), p.id, eff(p, 'icon'))}
+      <b>${esc(eff(p, 'name'))}</b>
+    </button>`;
   }
 
   function renderGrid() {
@@ -189,7 +182,7 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
     const list = PKGS.filter(p => !term || (eff(p, 'name') + ' ' + p.id + ' ' + eff(p, 'section') + ' ' + eff(p, 'description')).toLowerCase().includes(term));
     const edited = PKGS.filter(isDirty).length;
     $('#count').textContent = `${list.length} / ${PKGS.length}${edited ? ' · ' + edited + ' 已修改' : ''}`;
-    $('#grid').innerHTML = list.length ? list.map(cardHTML).join('') : '<div class="empty">没有匹配的包</div>';
+    $('#grid').innerHTML = list.length ? list.map(tileHTML).join('') : '<div class="empty">没有匹配的包</div>';
   }
 
   function openEditor(p) {
@@ -218,7 +211,7 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
     if (!cur) return;
     const o = {};
     [['name', '#fName'], ['section', '#fSection'], ['description', '#fDesc'], ['icon', '#fIcon']].forEach(([k, sel]) => {
-      const v = $(sel).value.trim(), orig = ORIG[cur.id][k] || '';
+      const v = $(sel).value.trim(), orig = (RAW[cur.id] || {})[k] || '';
       if (v && v !== orig) o[k] = v;
     });
     if (Object.keys(o).length) DRAFT[cur.id] = o; else delete DRAFT[cur.id];
@@ -235,12 +228,12 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
   editor.addEventListener('click', e => { if (e.target === editor) closeEditor(); });
 
   $('#grid').addEventListener('click', e => {
-    const c = e.target.closest('.card'); if (!c) return;
+    const c = e.target.closest('.tile'); if (!c) return;
     const p = PKGS.find(x => x.id === c.dataset.id); if (p) openEditor(p);
   });
   $('#grid').addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    const c = e.target.closest('.card'); if (!c) return;
+    const c = e.target.closest('.tile'); if (!c) return;
     e.preventDefault(); const p = PKGS.find(x => x.id === c.dataset.id); if (p) openEditor(p);
   });
 
@@ -277,12 +270,21 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
 
   async function load() {
     try {
-      const [pr, mr] = await Promise.all([
+      const [pr, er, mr] = await Promise.all([
         fetch('Packages.raw?t=' + Date.now(), { cache: 'no-store' }),
+        fetch('Packages?t=' + Date.now(), { cache: 'no-store' }),
         fetch('meta.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null)
       ]);
       if (!pr.ok) throw new Error('Packages.raw HTTP ' + pr.status);
-      PKGS = parsePackages(await pr.text()).map(o => ({
+      const rawList = parsePackages(await pr.text());
+      const effList = er.ok ? parsePackages(await er.text()) : rawList;
+      const toMap = list => {
+        const m = {};
+        list.forEach(o => { m[o.Package] = { name: o.Name || o.Package, section: o.Section || '', description: (o.Description || '').trim(), icon: o.Icon || '' }; });
+        return m;
+      };
+      RAW = toMap(rawList); EFF = toMap(effList);
+      PKGS = rawList.map(o => ({
         id: o.Package, name: o.Name || o.Package, section: o.Section || '', desc: (o.Description || '').trim(),
         icon: o.Icon || '', version: o.Version || '', size: Number(o.Size || 0)
       })).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
@@ -290,7 +292,6 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
       const local = localStorage.getItem(KEY);
       DRAFT = JSON.parse(JSON.stringify(META));
       if (local) { try { const l = JSON.parse(local); Object.keys(l).forEach(id => { DRAFT[id] = Object.assign({}, DRAFT[id] || {}, l[id]); }); } catch (e) {} }
-      PKGS.forEach(p => { ORIG[p.id] = { name: p.name, section: p.section, description: p.desc, icon: p.icon }; });
       const t = localStorage.getItem(TKEY);
       if (t) { $('#token').value = t; $('#remember').checked = true; $('#tokenSummary').textContent = 'GitHub Token（已保存）'; }
       renderGrid();
