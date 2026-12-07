@@ -122,9 +122,9 @@ button.reset{padding:5px 9px;font-size:11px;font-weight:500;color:var(--muted);m
 
   function render() {
     const term = $('#search').value.trim().toLowerCase();
-    const list = PKGS.filter(p => !term || (p.name + ' ' + p.id).toLowerCase().includes(term));
+    const list = PKGS.filter(p => !term || (p.name + ' ' + p.id + ' ' + p.section + ' ' + p.desc).toLowerCase().includes(term));
     $('#count').textContent = list.length + ' / ' + PKGS.length;
-    $('#list').innerHTML = list.map(rowHTML).join('');
+    $('#list').innerHTML = list.length ? list.map(rowHTML).join('') : '<p class="note">没有匹配的包</p>';
     document.querySelectorAll('.row').forEach(row => {
       const id = row.dataset.id;
       row.querySelectorAll('[data-f]').forEach(inp => {
