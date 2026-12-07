@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07090f" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme:light)">
+<title>Why's Repo · 越狱插件源</title>
+<meta name="description" content="Why's Repo — 个人越狱插件源，支持 Sileo / Zebra / Installer。">
+<meta property="og:title" content="Why's Repo · 越狱插件源">
+<meta property="og:description" content="个人越狱插件源 · 支持 Sileo / Zebra / Installer">
+<meta property="og:type" content="website">
+<meta property="og:image" content="icon-256.png">
+<link rel="icon" href="icon-256.png">
+<link rel="apple-touch-icon" href="icon-256.png">
+<style>
+:root{
+  --bg:#07090f; --bg2:#0c1019; --bar:rgba(7,9,15,.72);
+  --surface:rgba(255,255,255,.045); --surface2:rgba(255,255,255,.075);
+  --stroke:rgba(255,255,255,.09);
+  --text:#eef2fa; --muted:#8b95aa;
+  --accent:#4da3ff; --accent2:#8b6bff;
+  --radius:20px; color-scheme:dark;
+  --shadow:0 24px 60px -20px rgba(0,0,0,.7);
+}
+@media (prefers-color-scheme:light){
+  :root{
+    --bg:#f4f6fb; --bg2:#ffffff; --bar:rgba(244,246,251,.78);
+    --surface:rgba(255,255,255,.72); --surface2:#ffffff;
+    --stroke:rgba(16,32,64,.09);
+    --text:#0d1526; --muted:#5e6a80;
+    --shadow:0 24px 60px -28px rgba(20,40,90,.28);
+    color-scheme:light;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; min-height:100vh; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+::selection{background:rgba(77,163,255,.35)}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.aurora i{position:absolute;display:block;border-radius:50%;filter:blur(80px);opacity:.55}
+.aurora .a1{width:560px;height:560px;left:-160px;top:-220px;background:radial-gradient(circle,#2f6bff,transparent 70%)}
+.aurora .a2{width:520px;height:520px;right:-180px;top:-120px;background:radial-gradient(circle,#7b5cff,transparent 70%);opacity:.45}
+.aurora .a3{width:640px;height:640px;left:30%;top:420px;background:radial-gradient(circle,#12b5c9,transparent 70%);opacity:.16}
+@media (prefers-color-scheme:light){
+  .aurora i{opacity:.22;filter:blur(90px)}
+  .aurora .a3{opacity:.12}
+}
+.wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+.hero{text-align:center;padding:72px 0 10px}
+@media (max-width:480px){.hero{padding-top:50px}.repoicon{width:82px;height:82px;border-radius:21px}}
+.repoicon{
+  width:92px;height:92px;border-radius:24px;display:inline-block;object-fit:cover;
+  box-shadow:0 26px 60px -18px rgba(77,163,255,.55),0 0 0 1px var(--stroke);
+  animation:float 7s ease-in-out infinite;
+}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.badge{
+  display:inline-flex;align-items:center;gap:7px;margin:22px 0 0;padding:6px 12px;
+  border-radius:999px;background:var(--surface);border:1px solid var(--stroke);
+  font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+}
+.badge b{width:6px;height:6px;border-radius:50%;background:#3ddc97;box-shadow:0 0 10px #3ddc97;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+h1{
+  margin:18px 0 10px;font-size:clamp(34px,8vw,54px);line-height:1.04;font-weight:700;letter-spacing:-.035em;
+  background:linear-gradient(180deg,var(--text) 30%,var(--muted));-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.tagline{margin:0 auto;max-width:440px;font-size:15px;line-height:1.65;color:var(--muted)}
+.source{
+  margin:26px auto 0;display:inline-flex;align-items:center;gap:4px;max-width:100%;
+  padding:7px 7px 7px 15px;border-radius:14px;background:var(--surface);border:1px solid var(--stroke);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+}
+.source code{
+  font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--text);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.iconbtn{
+  flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:9px;border:0;
+  background:transparent;color:var(--muted);cursor:pointer;transition:.2s;
+}
+.iconbtn:hover{background:var(--surface2);color:var(--text)}
+.iconbtn svg{width:15px;height:15px}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:12px 20px;border-radius:14px;border:1px solid transparent;font-size:14px;font-weight:600;
+  text-decoration:none;cursor:pointer;transition:transform .2s,filter .2s,background .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn svg{width:16px;height:16px}
+.btn-primary{
+  background:linear-gradient(135deg,#4da3ff,#7b6cff);color:#fff;
+  box-shadow:0 14px 34px -12px rgba(90,120,255,.8);
+}
+.btn-primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn-primary:active{transform:scale(.98)}
+.btn-ghost{background:var(--surface);border-color:var(--stroke);color:var(--text)}
+.btn-ghost:hover{background:var(--surface2)}
+.alt{margin:14px 0 0;font-size:12.5px;color:var(--muted)}
+.alt a{color:var(--muted);text-decoration:none;border-bottom:1px dashed var(--stroke);padding-bottom:1px}
+.alt a:hover{color:var(--text);border-color:var(--muted)}
+.alt span{margin:0 7px;opacity:.4}
+.stats{
+  display:flex;align-items:stretch;justify-content:center;max-width:520px;margin:32px auto 0;
+  padding:6px;border-radius:16px;background:var(--surface);border:1px solid var(--stroke);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+}
+.stat{flex:1;min-width:96px;padding:8px 10px;text-align:center;position:relative}
+.stat+.stat::before{content:"";position:absolute;left:0;top:20%;bottom:20%;width:1px;background:var(--stroke)}
+.stat b{display:block;font-size:17px;font-weight:650;letter-spacing:-.02em}
+.stat span{display:block;margin-top:2px;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+.toolbar-wrap{position:sticky;top:0;z-index:30;margin-top:26px;padding:10px 0;background:var(--bar);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5)}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.search{position:relative;flex:1;min-width:220px}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none}
+.search input{
+  width:100%;padding:12px 40px 12px 40px;border-radius:14px;background:var(--surface);
+  border:1px solid var(--stroke);color:var(--text);font-size:15px;outline:none;transition:.2s;
+  -webkit-appearance:none;appearance:none;
+}
+.search input::placeholder{color:var(--muted)}
+.search input:focus{border-color:rgba(77,163,255,.55);box-shadow:0 0 0 4px rgba(77,163,255,.14);background:var(--surface2)}
+.search kbd{
+  position:absolute;right:12px;top:50%;transform:translateY(-50%);font-family:ui-monospace,Menlo,monospace;
+  font-size:10.5px;color:var(--muted);border:1px solid var(--stroke);border-radius:6px;padding:2px 6px;
+}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:none;padding:9px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--stroke);
+  color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:.2s;
+}
+.chip:hover{color:var(--text)}
+.chip.on{background:linear-gradient(135deg,#4da3ff,#7b6cff);border-color:transparent;color:#fff;box-shadow:0 8px 20px -10px rgba(90,120,255,.8)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(288px,1fr));gap:14px;padding:6px 0 64px}
+.card{
+  position:relative;display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:var(--radius);
+  background:var(--surface);border:1px solid var(--stroke);cursor:pointer;
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s,background .25s;
+  animation:cardIn .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 40ms);
+  -webkit-tap-highlight-color:transparent;
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.card:hover{transform:translateY(-3px);border-color:rgba(77,163,255,.4);background:var(--surface2)}
+.card:active{transform:scale(.99)}
+.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card-head{display:flex;gap:12px;align-items:flex-start}
+.avatar{
+  flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;
+  font-size:18px;font-weight:700;color:#fff;letter-spacing:-.02em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 10px 20px -10px rgba(0,0,0,.6);
+}
+.names{min-width:0;flex:1}
+.names h3{margin:1px 0 3px;font-size:16px;font-weight:650;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkgid{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pills{display:flex;flex-wrap:wrap;gap:5px}
+.pill{
+  padding:3px 8px;border-radius:7px;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px;
+  background:rgba(255,255,255,.055);border:1px solid var(--stroke);color:var(--muted);
+}
+@media (prefers-color-scheme:light){.pill{background:rgba(16,32,64,.04)}}
+.pill.ver{color:#6fb4ff;background:rgba(77,163,255,.13);border-color:rgba(77,163,255,.28)}
+.pill.arch-arm64e{color:#b39dff;background:rgba(139,107,255,.13);border-color:rgba(139,107,255,.28)}
+.pill.arch-arm64{color:#6fb4ff;background:rgba(77,163,255,.13);border-color:rgba(77,163,255,.28)}
+.pill.arch-arm{color:#4ed8c3;background:rgba(18,181,201,.13);border-color:rgba(18,181,201,.3)}
+.desc{margin:0;font-size:13.5px;line-height:1.6;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1}
+.card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.section-tag{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);opacity:.8}
+.dl{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;
+  font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:none;background:rgba(77,163,255,.1);
+  transition:background .2s,transform .2s;
+}
+.dl:hover{background:rgba(77,163,255,.2)}
+.dl svg{width:13px;height:13px}
+.empty{grid-column:1/-1;text-align:center;padding:56px 20px;color:var(--muted)}
+.empty b{display:block;font-size:15px;color:var(--text);margin-bottom:6px;font-weight:600}
+.empty span{font-size:13px}
+.empty button{margin-top:16px;padding:9px 16px;border-radius:11px;border:1px solid var(--stroke);background:var(--surface);font-size:13px;font-weight:600;cursor:pointer}
+.skel{height:168px;border-radius:var(--radius);background:linear-gradient(100deg,var(--surface) 30%,var(--surface2) 50%,var(--surface) 70%);background-size:200% 100%;animation:shimmer 1.4s infinite;border:1px solid var(--stroke)}
+@keyframes shimmer{to{background-position:-200% 0}}
+dialog.sheet{position:fixed;inset:0;z-index:80;border:0;padding:0;margin:0;max-width:none;max-height:none;width:100%;height:100%;background:transparent;display:none}
+dialog.sheet.fallback{display:flex;align-items:flex-end;justify-content:center;background:rgba(2,4,10,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+@media (min-width:640px){dialog.sheet.fallback{align-items:center}}
+dialog.sheet[open]{display:flex;align-items:flex-end;justify-content:center}
+dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+@media (min-width:640px){dialog.sheet[open]{align-items:center}}
+.sheet-card{
+  width:min(540px,100%);max-height:88vh;overflow-y:auto;
+  background:var(--bg2);border:1px solid var(--stroke);border-radius:26px 26px 0 0;
+  padding:10px 22px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -24px 80px rgba(0,0,0,.5);
+  animation:sheetIn .32s cubic-bezier(.2,.9,.2,1);
+}
+@media (min-width:640px){.sheet-card{border-radius:24px;padding-bottom:24px}}
+@keyframes sheetIn{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.grab{width:36px;height:4px;border-radius:99px;background:var(--stroke);margin:2px auto 14px}
+.sheet-head{display:flex;gap:12px;align-items:flex-start}
+.sheet-head .avatar{width:52px;height:52px;border-radius:15px;font-size:21px}
+.sheet-head h2{margin:2px 0 4px;font-size:19px;letter-spacing:-.02em;font-weight:680}
+.close{
+  flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--stroke);background:var(--surface);
+  color:var(--muted);display:grid;place-items:center;cursor:pointer;font-size:13px;line-height:1;
+}
+.close:hover{color:var(--text);background:var(--surface2)}
+.meta{margin:20px 0 0;border-top:1px solid var(--stroke)}
+.meta .row{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--stroke);font-size:13px}
+.meta .row dt{flex:none;width:58px;color:var(--muted)}
+.meta .row dd{margin:0;flex:1;min-width:0;word-break:break-word;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;line-height:1.55}
+.meta .row dd.plain{font-family:inherit;font-size:13px}
+.sheet-desc{margin:16px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted);white-space:pre-line}
+.sheet-card .btn{width:100%;margin-top:18px}
+.hint{margin:10px 0 0;text-align:center;font-size:11.5px;color:var(--muted);opacity:.85}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));z-index:100;
+  transform:translate(-50%,16px);opacity:0;pointer-events:none;transition:.28s cubic-bezier(.2,.9,.2,1);
+  background:#eef2fa;color:#07090f;padding:10px 18px;border-radius:12px;font-size:13px;font-weight:600;
+  box-shadow:0 16px 40px -12px rgba(0,0,0,.6);white-space:nowrap;
+}
+.toast.show{transform:translate(-50%,0);opacity:1}
+
+footer{border-top:1px solid var(--stroke);margin-top:10px}
+.foot{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:26px 0 40px;font-size:12px;color:var(--muted)}
+.foot a{color:var(--muted);text-decoration:none}
+.foot a:hover{color:var(--text)}
+.foot .sep{opacity:.4;margin:0 6px}
+@supports not ((-webkit-background-clip:text) or (background-clip:text)){h1{background:none;color:var(--text)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+
+<header class="hero wrap">
+  <img class="repoicon" src="icon-256.png" alt="Why's Repo 图标" width="92" height="92">
+  <div class="badge"><b></b>Jailbreak Repo</div>
+  <h1>Why's Repo</h1>
+  <p class="tagline">个人越狱插件源 · 收录自用插件与调试工具<br>支持 Sileo / Zebra / Installer</p>
+
+  <div class="source">
+    <code id="srcText">https://whywhyseeya.github.io/repo/</code>
+    <button class="iconbtn" id="copyBtn" title="复制源地址" aria-label="复制源地址">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+    </button>
+  </div>
+
+  <div class="actions">
+    <a class="btn btn-primary" id="sileoBtn" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+      添加到 Sileo
+    </a>
+    <button class="btn btn-ghost" id="copyBtn2">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+      复制源地址
+    </button>
+  </div>
+  <p class="alt">其他客户端：<a id="zebraBtn" href="#">Zebra</a><span>·</span><a id="installerBtn" href="#">Installer</a><span>·</span><a id="cydiaBtn" href="#">Cydia</a></p>
+
+  <div class="stats">
+    <div class="stat"><b id="statPkg">–</b><span>插件包</span></div>
+    <div class="stat"><b id="statArch">–</b><span>架构</span></div>
+    <div class="stat"><b id="statDate">–</b><span>最近更新</span></div>
+  </div>
+</header>
+
+<div class="toolbar-wrap">
+  <div class="wrap toolbar">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="搜索插件名称、标识或描述" autocomplete="off" spellcheck="false" aria-label="搜索插件">
+      <kbd>/</kbd>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="grid" id="grid" aria-live="polite">
+    <noscript><div class="empty"><b>请启用 JavaScript</b><span>页面通过读取 Packages 索引展示插件列表，也可直接在 Sileo 中添加源地址。</span></div></noscript>
+    <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+  </div>
+</main>
+
+<dialog class="sheet" id="sheet">
+  <div class="sheet-card">
+    <div class="grab"></div>
+    <div class="sheet-head">
+      <div class="avatar" id="dAvatar"></div>
+      <div class="names"><h2 id="dName"></h2><div class="pkgid" id="dId"></div></div>
+      <button class="close" id="dClose" aria-label="关闭">✕</button>
+    </div>
+    <dl class="meta" id="dMeta"></dl>
+    <p class="sheet-desc" id="dDesc"></p>
+    <a class="btn btn-primary" id="dDl" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+      下载 .deb
+    </a>
+    <p class="hint">在 Sileo 中安装可自动获取后续更新</p>
+  </div>
+</dialog>
+
+<div class="toast" id="toast">已复制源地址</div>
+
+<footer>
+  <div class="wrap foot">
+    <div>© <span id="year"></span> Why's Repo<span class="sep">·</span>由 GitHub Pages 构建</div>
+    <div><a href="https://github.com/WhyWhySeeYa/repo" target="_blank" rel="noopener">查看源码</a><span class="sep">·</span>构建于 <span id="build">–</span></div>
+  </div>
+</footer>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const grid = $('#grid'), q = $('#q'), chips = $('#chips'), sheet = $('#sheet');
+  const GRADS = [['#4da3ff','#7b6cff'],['#ff7a59','#ff3d7f'],['#22c1a4','#0e9f6e'],['#f6b73c','#f2622e'],['#8e6bff','#4a3aff'],['#2bb3ff','#0f6bff'],['#ff6ea9','#b44dff'],['#39d98a','#12a06a']];
+  let SRC = (location.protocol === 'http:' || location.protocol === 'https:')
+    ? (location.origin + location.pathname).replace(/index\.html?$/i, '')
+    : 'https://whywhyseeya.github.io/repo/';
+  if (!SRC.endsWith('/')) SRC += '/';
+  const ENC = encodeURIComponent(SRC);
+  $('#srcText').textContent = SRC;
+  $('#sileoBtn').href = 'sileo://source/' + ENC;
+  $('#zebraBtn').href = 'zbra://sources/add/' + ENC;
+  $('#installerBtn').href = 'installer://add/' + ENC;
+  $('#cydiaBtn').href = 'cydia://url/https://cydia.saurik.com/api/share#?source=' + ENC;
+  $('#year').textContent = new Date().getFullYear();
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+  const grad = s => GRADS[hash(s) % GRADS.length];
+  const letter = s => (Array.from(s.trim())[0] || '?').toUpperCase();
+  const shortArch = a => a.replace(/^iphoneos-/i, '');
+  const fmtSize = n => !n ? '' : n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B';
+  const avatarHTML = (name, id) => { const [a, b] = grad(id); return `<div class="avatar" style="background:linear-gradient(135deg,${a},${b})">${esc(letter(name))}</div>`; };
+
+  function parsePackages(text) {
+    const out = []; let cur = null, last = '';
+    for (const raw of text.replace(/\r/g, '').split('\n')) {
+      if (!raw.trim()) { if (cur && cur.Package) out.push(cur); cur = null; last = ''; continue; }
+      if (/^[ \t]/.test(raw) && cur && last) { cur[last] += '\n' + raw.trim(); continue; }
+      const i = raw.indexOf(':'); if (i < 0) continue;
+      const k = raw.slice(0, i).trim(), v = raw.slice(i + 1).trim();
+      if (!cur) cur = {};
+      cur[k] = v; last = k;
+    }
+    if (cur && cur.Package) out.push(cur);
+    return out;
+  }
+
+  const prep = o => ({
+    name: o.Name || o.Package, id: o.Package, version: o.Version || '', arch: o.Architecture || '',
+    section: o.Section || '', desc: (o.Description || '').trim(), size: Number(o.Size || 0),
+    author: o.Author || o.Maintainer || '', depends: o.Depends || '', conflicts: o.Conflicts || '',
+    file: (o.Filename || '').replace(/^\.\//, '')
+  });
+
+  let PKGS = [], BUILD = null, state = { q: '', arch: '' };
+
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1700);
+  }
+  async function copySource() {
+    try { await navigator.clipboard.writeText(SRC); }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = SRC; ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+    }
+    toast('已复制源地址');
+  }
+  $('#copyBtn').addEventListener('click', copySource);
+  $('#copyBtn2').addEventListener('click', copySource);
+
+  function cardHTML(p, i) {
+    const [a, b] = grad(p.id);
+    return `<article class="card" tabindex="0" data-id="${esc(p.id)}" style="--i:${Math.min(i, 12)}">
+      <div class="card-head">${avatarHTML(p.name, p.id)}
+        <div class="names"><h3>${esc(p.name)}</h3><div class="pkgid">${esc(p.id)}</div></div>
+      </div>
+      <div class="pills">
+        ${p.version ? `<span class="pill ver">v${esc(p.version)}</span>` : ''}
+        ${p.arch ? `<span class="pill arch-${esc(p.arch)}">${esc(shortArch(p.arch))}</span>` : ''}
+        ${p.size ? `<span class="pill">${fmtSize(p.size)}</span>` : ''}
+      </div>
+      <p class="desc">${esc(p.desc || '该插件未提供描述。')}</p>
+      <div class="card-foot">
+        <span class="section-tag">${esc(p.section || '—')}</span>
+        <a class="dl" href="${esc(p.file)}" download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+          .deb
+        </a>
+      </div>
+    </article>`;
+  }
+
+  function renderChips() {
+    const archs = [...new Set(PKGS.map(p => p.arch).filter(Boolean))].sort();
+    const items = [{ k: '', t: '全部', n: PKGS.length }].concat(archs.map(a => ({ k: a, t: shortArch(a), n: PKGS.filter(p => p.arch === a).length })));
+    chips.innerHTML = items.map(it => `<button class="chip${state.arch === it.k ? ' on' : ''}" data-arch="${esc(it.k)}">${esc(it.t)} <span style="opacity:.6">${it.n}</span></button>`).join('');
+  }
+
+  function render() {
+    const term = state.q.trim().toLowerCase();
+    const list = PKGS.filter(p =>
+      (!state.arch || p.arch === state.arch) &&
+      (!term || (p.name + ' ' + p.id + ' ' + p.desc + ' ' + p.section).toLowerCase().includes(term))
+    );
+    if (!PKGS.length) return;
+    grid.innerHTML = list.length
+      ? list.map(cardHTML).join('')
+      : `<div class="empty"><b>没有匹配的插件</b><span>换个关键词或切换架构试试</span></div>`;
+  }
+
+  function stats() {
+    $('#statPkg').textContent = PKGS.length;
+    $('#statArch').textContent = new Set(PKGS.map(p => p.arch).filter(Boolean)).size;
+    $('#statDate').textContent = BUILD ? `${String(BUILD.getMonth() + 1).padStart(2, '0')}-${String(BUILD.getDate()).padStart(2, '0')}` : '–';
+    $('#build').textContent = BUILD ? BUILD.toISOString().slice(0, 10) : '–';
+  }
+
+  function openSheet(p) {
+    const [a, b] = grad(p.id);
+    $('#dAvatar').textContent = letter(p.name);
+    $('#dAvatar').style.background = `linear-gradient(135deg,${a},${b})`;
+    $('#dName').textContent = p.name;
+    $('#dId').textContent = p.id;
+    const rows = [['版本', p.version, 1], ['架构', p.arch, 1], ['大小', fmtSize(p.size), 1], ['作者', p.author, 0], ['分区', p.section, 0], ['依赖', p.depends, 0], ['冲突', p.conflicts, 0]];
+    $('#dMeta').innerHTML = rows.filter(r => r[1]).map(([k, v, mono]) => `<div class="row"><dt>${k}</dt><dd class="${mono ? '' : 'plain'}">${esc(v)}</dd></div>`).join('');
+    $('#dDesc').textContent = p.desc || '该插件未提供描述。';
+    const dl = $('#dDl'); dl.href = p.file || '#';
+    if (!p.file) dl.style.display = 'none'; else dl.style.display = '';
+    if (typeof sheet.showModal === 'function') { sheet.showModal(); }
+    else { sheet.setAttribute('open', ''); sheet.classList.add('fallback'); document.body.style.overflow = 'hidden'; }
+  }
+  function closeSheet() {
+    try { if (sheet.open && typeof sheet.close === 'function') sheet.close(); } catch (_) {}
+    sheet.removeAttribute('open'); sheet.classList.remove('fallback'); document.body.style.overflow = '';
+  }
+  $('#dClose').addEventListener('click', closeSheet);
+  sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+
+  grid.addEventListener('click', e => {
+    if (e.target.closest('.dl')) return;
+    const card = e.target.closest('.card'); if (!card) return;
+    const p = PKGS.find(x => x.id === card.dataset.id); if (p) openSheet(p);
+  });
+  grid.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const card = e.target.closest('.card'); if (!card) return;
+    e.preventDefault(); const p = PKGS.find(x => x.id === card.dataset.id); if (p) openSheet(p);
+  });
+
+  chips.addEventListener('click', e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    state.arch = c.dataset.arch; renderChips(); render();
+  });
+  q.addEventListener('input', () => { state.q = q.value; render(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === '/' && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+    if (e.key === 'Escape' && document.activeElement === q) { q.value = ''; state.q = ''; render(); q.blur(); }
+  });
+
+  async function load() {
+    try {
+      const [pr, rel] = await Promise.all([
+        fetch('Packages', { cache: 'no-store' }),
+        fetch('Release', { cache: 'no-store' }).catch(() => null)
+      ]);
+      if (!pr.ok) throw new Error('HTTP ' + pr.status);
+      PKGS = parsePackages(await pr.text()).map(prep)
+        .sort((x, y) => x.name.localeCompare(y.name, 'zh-Hans-CN', { sensitivity: 'base' }));
+      if (rel && rel.ok) {
+        const m = (await rel.text()).match(/^Date:\s*(.+)$/m);
+        if (m && !isNaN(new Date(m[1]))) BUILD = new Date(m[1]);
+      }
+      if (!BUILD) BUILD = new Date(document.lastModified);
+      renderChips(); render(); stats();
+    } catch (err) {
+      grid.innerHTML = `<div class="empty"><b>包索引加载失败</b><span>${esc(err.message || err)}</span><button id="retry">重新加载</button></div>`;
+      $('#retry').addEventListener('click', () => { grid.innerHTML = '<div class="skel"></div><div class="skel"></div>'; load(); });
+      $('#build').textContent = '–';
+    }
+  }
+  load();
+})();
+</script>
+</body>
+</html>
