@@ -35,6 +35,8 @@ jobs:
           cp -f debs/*.deb public/debs/ 2>/dev/null || true
           cp -f icon.png CydiaIcon.png icon-256.png public/ 2>/dev/null || true
           cp -f index.html public/
+          mkdir -p public/icons
+          cp -f icons/*.png public/icons/ 2>/dev/null || true
           cd public
           # 用 root 扫描：个别 deb 的 control 权限是 0000，非 root 读取会 Permission denied
           sudo dpkg-scanpackages --multiversion debs /dev/null > Packages
@@ -68,6 +70,18 @@ jobs:
                       parts[i] = re.sub(r'^Icon: .*\n?', '', st, count=1, flags=re.M)
               except Exception:
                   parts[i] = re.sub(r'^Icon: .*\n?', '', st, count=1, flags=re.M)
+          for i, st in enumerate(parts):
+              m = re.search(r'^Package: (.+)$', st, re.M)
+              if not m:
+                  continue
+              local = 'icons/%s.png' % m.group(1).strip()
+              if not os.path.exists(local):
+                  continue
+              if re.search(r'^Icon: ', st, re.M):
+                  if re.search(r'^Icon: file://', st, re.M):
+                      parts[i] = re.sub(r'^Icon: .*$', 'Icon: ' + local, st, count=1, flags=re.M)
+              else:
+                  parts[i] = st.rstrip('\n') + '\nIcon: ' + local
           open('Packages', 'w', encoding='utf-8').write('\n\n'.join(parts))
           PY
           gzip -9 -n -kf Packages
