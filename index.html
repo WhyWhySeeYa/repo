@@ -177,8 +177,7 @@ h1{
 .pill.arch-arm64{color:#6fb4ff;background:rgba(77,163,255,.13);border-color:rgba(77,163,255,.28)}
 .pill.arch-arm{color:#4ed8c3;background:rgba(18,181,201,.13);border-color:rgba(18,181,201,.3)}
 .desc{margin:0;font-size:13.5px;line-height:1.6;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1}
-.card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
-.section-tag{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);opacity:.8}
+.card-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:auto}
 .dl{
   display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;
   font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:none;background:rgba(77,163,255,.1);
@@ -399,7 +398,6 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
       </div>
       <p class="desc">${esc(p.desc || '该插件未提供描述。')}</p>
       <div class="card-foot">
-        <span class="section-tag">${esc(p.section || '—')}</span>
         <a class="dl" href="${esc(p.file)}" download>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
           .deb
