@@ -38,6 +38,34 @@ jobs:
           cd public
           # 用 root 扫描：个别 deb 的 control 权限是 0000，非 root 读取会 Permission denied
           sudo dpkg-scanpackages --multiversion debs /dev/null > Packages
+          # 把远程 Icon 镜像到本地，客户端不用等第三方域名
+          python3 - <<'PY'
+          import os, re, urllib.request
+          text = open('Packages', encoding='utf-8').read()
+          parts = text.split('\n\n')
+          os.makedirs('icons', exist_ok=True)
+          for i, st in enumerate(parts):
+              m = re.search(r'^Package: (.+)$', st, re.M)
+              ic = re.search(r'^Icon: (.+)$', st, re.M)
+              if not (m and ic):
+                  continue
+              url = ic.group(1).strip()
+              if not url.startswith('http'):
+                  continue
+              ext = os.path.splitext(url.split('?')[0])[1].lower()
+              if ext not in ('.png', '.jpg', '.jpeg', '.gif', '.webp'):
+                  ext = '.png'
+              path = 'icons/%s%s' % (m.group(1).strip(), ext)
+              try:
+                  req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+                  data = urllib.request.urlopen(req, timeout=8).read()
+                  if len(data) > 200:
+                      open(path, 'wb').write(data)
+                      parts[i] = st.replace(ic.group(0), 'Icon: ' + path)
+              except Exception:
+                  pass
+          open('Packages', 'w', encoding='utf-8').write('\n\n'.join(parts))
+          PY
           gzip -9 -n -kf Packages
           bzip2 -kf Packages
           printf "Origin: Why's Repo\nLabel: Why's Repo\nSuite: stable\nCodename: sileo\nArchitectures: iphoneos-arm iphoneos-arm64 iphoneos-arm64e\nComponents: main\nDescription: Why's Repo\n" > Release
