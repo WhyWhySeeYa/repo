@@ -34,18 +34,41 @@ jobs:
           touch public/.nojekyll
           cp -f debs/*.deb public/debs/ 2>/dev/null || true
           cp -f icon.png CydiaIcon.png icon-256.png og.png public/ 2>/dev/null || true
-          cp -f index.html public/
+          cp -f index.html admin.html meta.json public/
           mkdir -p public/icons
           cp -f icons/*.png public/icons/ 2>/dev/null || true
           cd public
           # 用 root 扫描：个别 deb 的 control 权限是 0000，非 root 读取会 Permission denied
           sudo dpkg-scanpackages --multiversion debs /dev/null > Packages
+          cp -f Packages Packages.raw
           # 把远程 Icon 镜像到本地，客户端不用等第三方域名
           python3 - <<'PY'
-          import os, re, urllib.request
+          import os, re, json, urllib.request
           text = open('Packages', encoding='utf-8').read()
           parts = text.split('\n\n')
           os.makedirs('icons', exist_ok=True)
+          try:
+              meta = json.load(open('meta.json', encoding='utf-8'))
+          except Exception:
+              meta = {}
+          def set_field(st, key, val):
+              pat = re.compile(r'^%s: .*$' % re.escape(key), re.M)
+              line = '%s: %s' % (key, val.replace('\n', '\n '))
+              if pat.search(st):
+                  return pat.sub(lambda m: line, st, count=1)
+              return st.rstrip('\n') + '\n' + line
+          for i, st in enumerate(parts):
+              m = re.search(r'^Package: (.+)$', st, re.M)
+              if not m:
+                  continue
+              o = meta.get(m.group(1).strip())
+              if not isinstance(o, dict):
+                  continue
+              for key, field in (('name', 'Name'), ('section', 'Section'), ('description', 'Description'), ('icon', 'Icon')):
+                  val = (o.get(key) or '').strip()
+                  if val:
+                      st = set_field(st, field, val)
+              parts[i] = st
           for i, st in enumerate(parts):
               m = re.search(r'^Package: (.+)$', st, re.M)
               ic = re.search(r'^Icon: (.+)$', st, re.M)

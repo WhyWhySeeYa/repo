@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07090f">
+<title>仓库管理 · Why's Repo</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--text:#0d1526;--muted:#5e6a80;--stroke:rgba(16,32,64,.12);--accent:#3d8bfd;--accent2:#7b6cff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#07090f;--card:#111624;--text:#eef2fa;--muted:#8b95aa;--stroke:rgba(255,255,255,.1);--accent:#4da3ff;--accent2:#8b6bff;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:90px}
+.wrap{max-width:920px;margin:0 auto;padding:0 18px}
+header{padding:26px 0 4px}
+.back{color:var(--muted);text-decoration:none;font-size:13px}
+h1{font-size:26px;letter-spacing:-.02em;margin:10px 0 6px}
+header p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+.token{margin:18px 0 10px;padding:14px;border:1px solid var(--stroke);border-radius:14px;background:var(--card)}
+.token label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.token input[type=password]{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--stroke);background:var(--bg);color:var(--text);font-size:13px}
+.token .check{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--muted)}
+.token .check input{width:auto;margin:0}
+.note{margin:8px 0 0;font-size:11px;color:var(--muted);line-height:1.5;opacity:.9}
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;background:var(--bg)}
+.bar input#search{flex:1;min-width:160px;padding:9px 11px;border-radius:10px;border:1px solid var(--stroke);background:var(--card);color:var(--text);font-size:13px}
+.count{font-size:12px;color:var(--muted);white-space:nowrap}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--stroke);background:var(--card);color:var(--text);padding:8px 12px;font-size:12.5px;font-weight:600}
+button:hover{border-color:var(--accent)}
+button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#fff}
+button.reset{padding:5px 9px;font-size:11px;font-weight:500;color:var(--muted);margin-left:auto}
+.row{border:1px solid var(--stroke);border-radius:14px;background:var(--card);padding:14px;margin-bottom:12px}
+.row .head{display:flex;align-items:center;gap:10px}
+.row .head img{width:36px;height:36px;border-radius:10px;object-fit:cover;background:var(--bg);flex:none}
+.row .head .t{min-width:0}
+.row .head b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .head code{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted)}
+.fields .wide{grid-column:1/-1}
+.fields input,.fields textarea{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--stroke);background:var(--bg);color:var(--text);font:inherit;font-size:13px}
+.fields textarea{resize:vertical;min-height:56px;line-height:1.5}
+.status{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--card);border:1px solid var(--stroke);border-radius:12px;padding:10px 16px;font-size:12.5px;box-shadow:0 12px 40px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.status.show{opacity:1}
+@media (max-width:560px){.fields{grid-template-columns:1fr}.bar{gap:6px}.bar input#search{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a class="back" href="./">← 返回首页</a>
+  <h1>仓库管理</h1>
+  <p>修改插件名称、分区、描述和图标。提交后 GitHub Actions 会重建 <code>Packages</code>，约 1 分钟生效。</p>
+</header>
+<main class="wrap">
+  <section class="token">
+    <label for="token">GitHub Token</label>
+    <input id="token" type="password" placeholder="github_pat_... 或 ghp_..." autocomplete="off">
+    <label class="check"><input id="remember" type="checkbox"> 记住在本机浏览器</label>
+    <p class="note">需要 fine-grained token，仅勾选本仓库的 <b>Contents: Read and write</b>。Token 不会上传到任何地方，只用于调用 GitHub API。</p>
+  </section>
+
+  <div class="bar">
+    <input id="search" placeholder="搜索包名或标识">
+    <span class="count" id="count">–</span>
+    <button id="saveLocal">保存本地</button>
+    <button id="export">导出 meta.json</button>
+    <button id="submit" class="primary">提交到 GitHub</button>
+  </div>
+
+  <div id="list"></div>
+</main>
+<div class="status" id="status"></div>
+<datalist id="sections"><option value="插件"><option value="工具"><option value="汉化"><option value="Tweaks"><option value="Utilities"></datalist>
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const API = 'https://api.github.com/repos/WhyWhySeeYa/repo/contents/meta.json';
+  const KEY = 'repo-meta-v1', TKEY = 'repo-gh-token';
+  let PKGS = [], META = {}, DRAFT = {}, ORIG = {};
+
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function parsePackages(text) {
+    const out = []; let cur = null, last = '';
+    for (const raw of text.replace(/\r/g, '').split('\n')) {
+      if (!raw.trim()) { if (cur && cur.Package) out.push(cur); cur = null; last = ''; continue; }
+      if (/^[ \t]/.test(raw) && cur && last) { cur[last] += '\n' + raw.trim(); continue; }
+      const i = raw.indexOf(':'); if (i < 0) continue;
+      const k = raw.slice(0, i).trim(), v = raw.slice(i + 1).trim();
+      if (!cur) cur = {};
+      cur[k] = v; last = k;
+    }
+    if (cur && cur.Package) out.push(cur);
+    return out;
+  }
+
+  function status(msg) {
+    const el = $('#status'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(status._t); status._t = setTimeout(() => el.classList.remove('show'), 4200);
+  }
+
+  function eff(p, f) {
+    const o = DRAFT[p.id] || {};
+    return o[f] || ORIG[p.id][f] || '';
+  }
+
+  function rowHTML(p) {
+    const icon = eff(p, 'icon');
+    const img = /^(https:\/\/|icons\/)/i.test(icon) ? `<img src="${esc(icon)}" alt="" loading="lazy" onerror="this.remove()">` : '';
+    return `<article class="row" data-id="${esc(p.id)}">
+      <div class="head">${img}
+        <div class="t"><b>${esc(eff(p, 'name'))}</b><code>${esc(p.id)}</code></div>
+        <button class="reset" data-reset="${esc(p.id)}">重置</button>
+      </div>
+      <div class="fields">
+        <label>名称<input data-f="name" value="${esc(eff(p, 'name'))}"></label>
+        <label>分区<input data-f="section" list="sections" value="${esc(eff(p, 'section'))}"></label>
+        <label class="wide">描述<textarea data-f="description" rows="2">${esc(eff(p, 'description'))}</textarea></label>
+        <label class="wide">图标<input data-f="icon" value="${esc(icon)}" placeholder="icons/xxx.png 或 https://..."></label>
+      </div>
+    </article>`;
+  }
+
+  function render() {
+    const term = $('#search').value.trim().toLowerCase();
+    const list = PKGS.filter(p => !term || (p.name + ' ' + p.id).toLowerCase().includes(term));
+    $('#count').textContent = list.length + ' / ' + PKGS.length;
+    $('#list').innerHTML = list.map(rowHTML).join('');
+    document.querySelectorAll('.row').forEach(row => {
+      const id = row.dataset.id;
+      row.querySelectorAll('[data-f]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const f = inp.dataset.f, v = inp.value.trim(), orig = ORIG[id][f] || '';
+          const o = DRAFT[id] || (DRAFT[id] = {});
+          if (v && v !== orig) o[f] = v; else delete o[f];
+          if (!Object.keys(o).length) delete DRAFT[id];
+          if (f === 'name') row.querySelector('.head b').textContent = v || orig;
+        });
+      });
+      row.querySelector('[data-reset]').addEventListener('click', () => { delete DRAFT[id]; render(); });
+    });
+  }
+
+  async function load() {
+    try {
+      const [pr, mr] = await Promise.all([
+        fetch('Packages.raw?t=' + Date.now(), { cache: 'no-store' }),
+        fetch('meta.json?t=' + Date.now(), { cache: 'no-store' }).catch(() => null)
+      ]);
+      if (!pr.ok) throw new Error('Packages HTTP ' + pr.status);
+      PKGS = parsePackages(await pr.text()).map(o => ({
+        id: o.Package, name: o.Name || o.Package, section: o.Section || '',
+        desc: (o.Description || '').trim(), icon: o.Icon || '',
+        version: o.Version || '', size: Number(o.Size || 0)
+      })).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
+      if (mr && mr.ok) { try { META = await mr.json(); } catch (e) { META = {}; } }
+      const local = localStorage.getItem(KEY);
+      if (local) { try { DRAFT = JSON.parse(local); } catch (e) { DRAFT = JSON.parse(JSON.stringify(META)); } }
+      else DRAFT = JSON.parse(JSON.stringify(META));
+      PKGS.forEach(p => { ORIG[p.id] = { name: p.name, section: p.section, description: p.desc, icon: p.icon }; });
+      const t = localStorage.getItem(TKEY);
+      if (t) { $('#token').value = t; $('#remember').checked = true; }
+      render();
+    } catch (e) {
+      $('#list').innerHTML = '<p class="note">加载失败：' + esc(e.message) + '</p>';
+    }
+  }
+
+  $('#search').addEventListener('input', render);
+
+  $('#saveLocal').addEventListener('click', () => {
+    localStorage.setItem(KEY, JSON.stringify(DRAFT, null, 2));
+    status('已保存到本机浏览器');
+  });
+
+  $('#export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(DRAFT, null, 2) + '\n'], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'meta.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    status('已导出 meta.json');
+  });
+
+  $('#submit').addEventListener('click', async () => {
+    const token = $('#token').value.trim();
+    if (!token) { status('请先填 GitHub Token'); $('#token').focus(); return; }
+    if ($('#remember').checked) localStorage.setItem(TKEY, token); else localStorage.removeItem(TKEY);
+    const btn = $('#submit'); btn.disabled = true; btn.textContent = '提交中…';
+    try {
+      let sha = null;
+      const g = await fetch(API + '?ref=main', { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+      if (g.ok) sha = (await g.json()).sha;
+      else if (g.status !== 404) throw new Error('读取 meta.json 失败：' + g.status);
+      const content = JSON.stringify(DRAFT, null, 2) + '\n';
+      const body = { message: 'chore(meta): 更新插件元数据', content: btoa(unescape(encodeURIComponent(content))), branch: 'main' };
+      if (sha) body.sha = sha;
+      const r = await fetch(API, { method: 'PUT', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!r.ok) { const t = await r.text(); throw new Error('提交失败：' + r.status + ' ' + t.slice(0, 120)); }
+      localStorage.setItem(KEY, content);
+      status('已提交，约 1 分钟后生效');
+    } catch (e) { status(e.message); }
+    finally { btn.disabled = false; btn.textContent = '提交到 GitHub'; }
+  });
+
+  load();
+})();
+</script>
+
+</body>
+</html>
