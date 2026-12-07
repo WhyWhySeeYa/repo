@@ -439,15 +439,6 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
     </article>`;
   }
 
-  function watchIcons(root) {
-    (root || document).querySelectorAll('.avatar img').forEach(img => {
-      if (img.complete) return;
-      const t = setTimeout(() => { if (!img.complete) img.remove(); }, 1800);
-      img.addEventListener('load', () => clearTimeout(t), { once: true });
-      img.addEventListener('error', () => clearTimeout(t), { once: true });
-    });
-  }
-
   function renderChips() {
     const archs = [...new Set(PKGS.map(p => p.arch).filter(Boolean))].sort();
     const items = [{ k: '', t: '全部', n: PKGS.length }].concat(archs.map(a => ({ k: a, t: shortArch(a), n: PKGS.filter(p => p.arch === a).length })));
@@ -466,7 +457,6 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
     grid.innerHTML = list.length
       ? list.map(cardHTML).join('')
       : `<div class="empty"><b>没有匹配的插件</b><span>换个关键词或切换架构试试</span></div>`;
-    watchIcons(grid);
   }
 
   function stats() {
@@ -479,7 +469,6 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
   function openSheet(p) {
     const [a, b] = grad(p.id);
     $('#dAvatar').innerHTML = avatarInner(p.name, p.icon);
-    watchIcons($('#dAvatar'));
     $('#dAvatar').style.background = `linear-gradient(135deg,${a},${b})`;
     $('#dName').textContent = p.name;
     $('#dId').textContent = p.id;
@@ -527,8 +516,8 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
   async function load() {
     try {
       const [pr, rel] = await Promise.all([
-        fetch('Packages', { cache: 'no-store' }),
-        fetch('Release', { cache: 'no-store' }).catch(() => null)
+        fetch('Packages?t=' + Date.now(), { cache: 'no-store' }),
+        fetch('Release?t=' + Date.now(), { cache: 'no-store' }).catch(() => null)
       ]);
       if (!pr.ok) throw new Error('HTTP ' + pr.status);
       PKGS = parsePackages(await pr.text()).map(prep)
