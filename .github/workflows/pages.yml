@@ -22,22 +22,30 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/configure-pages@v5
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y dpkg-dev bzip2
+
+      - name: Build APT index
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends dpkg-dev bzip2
           mkdir -p public/debs
           touch public/.nojekyll
           cp -f debs/*.deb public/debs/ 2>/dev/null || true
           cp -f icon.png CydiaIcon.png public/ 2>/dev/null || true
           cd public
-          dpkg-scanpackages --multiversion debs /dev/null > Packages
-          gzip -n -k Packages
-          bzip2 -k Packages
-          printf 'Origin: Why's Repo\nLabel: Why's Repo\nSuite: stable\nCodename: sileo\nArchitectures: iphoneos-arm64 iphoneos-arm64e\nComponents: main\nDescription: Why's Repo\n' > Release
-          printf '<!doctype html><meta charset=utf-8><meta name=viewport content=width=device-width><title>Why's Repo</title><h1>Why's Repo</h1><p>添加此地址到 Sileo。</p>' > index.html
+          # 用 root 扫描：个别 deb 的 control 权限是 0000，非 root 读取会 Permission denied
+          sudo dpkg-scanpackages --multiversion debs /dev/null > Packages
+          gzip -9 -n -kf Packages
+          bzip2 -kf Packages
+          printf "Origin: Why's Repo\nLabel: Why's Repo\nSuite: stable\nCodename: sileo\nArchitectures: iphoneos-arm iphoneos-arm64 iphoneos-arm64e\nComponents: main\nDescription: Why's Repo\n" > Release
+          printf 'Date: %s\n' "$(date -Ru)" >> Release
+          printf '%s\n' '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Why&#39;s Repo</title><h1>Why&#39;s Repo</h1><p>在 Sileo 中添加：<code>https://whywhyseeya.github.io/repo/</code></p>' > index.html
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
+
       - uses: actions/deploy-pages@v4
         id: deployment
