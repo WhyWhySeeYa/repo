@@ -400,7 +400,7 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
   }
 
   function renderChips() {
-    const cats = [{ k: '', t: '全部' }, { k: 'plugin', t: '插件' }, { k: 'tool', t: '工具' }, { k: 'lang', t: '汉化' }];
+    const cats = [{ k: '', t: '全部' }, { k: 'plugin', t: '插件' }, { k: 'tool', t: '工具' }, { k: 'lang', t: '汉化' }].filter(c => c.k === '' || PKGS.some(p => catOf(p) === c.k));
     chips.innerHTML = cats.map(c => {
       const n = c.k ? PKGS.filter(p => catOf(p) === c.k).length : PKGS.length;
       return `<button class="chip${state.cat === c.k ? ' on' : ''}" data-cat="${esc(c.k)}">${esc(c.t)} <span style="opacity:.6">${n}</span></button>`;
