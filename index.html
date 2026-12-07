@@ -12,7 +12,10 @@
 <meta property="og:title" content="Why's Repo · 越狱插件源">
 <meta property="og:description" content="个人越狱插件源 · 支持 Sileo / Zebra / Installer">
 <meta property="og:type" content="website">
-<meta property="og:image" content="icon-256.png">
+<meta property="og:image" content="https://whywhyseeya.github.io/repo/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon-256.png">
 <link rel="apple-touch-icon" href="icon-256.png">
 <style>
@@ -229,6 +232,8 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(10px);-w
 .meta .row dd.plain{font-family:inherit;font-size:13px}
 .sheet-desc{margin:16px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted);white-space:pre-line}
 .sheet-card .btn{width:100%;margin-top:18px}
+.sheet-actions{display:flex;gap:8px;margin-top:16px}
+.sheet-actions .btn{width:auto;flex:1;margin-top:0;padding:10px 12px;font-size:13px}
 .hint{margin:10px 0 0;text-align:center;font-size:11.5px;color:var(--muted);opacity:.85}
 
 .toast{
@@ -285,7 +290,7 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
 
   <div class="stats">
     <div class="stat"><b id="statPkg">–</b><span>插件包</span></div>
-    <div class="stat"><b id="statArch">–</b><span>架构</span></div>
+    <div class="stat"><b id="statSize">–</b><span>总体积</span></div>
     <div class="stat"><b id="statDate">–</b><span>最近更新</span></div>
   </div>
 </header>
@@ -320,6 +325,10 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
     </div>
     <dl class="meta" id="dMeta"></dl>
     <p class="sheet-desc" id="dDesc"></p>
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" id="dCopyId">复制标识</button>
+      <button class="btn btn-ghost" id="dShare">分享</button>
+    </div>
     <a class="btn btn-primary" id="dOpen" href="#">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>
       在 Sileo 中打开
@@ -378,15 +387,24 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
     return out;
   }
 
+  const DESC_OVERRIDES = {
+    'codes.aurora.kayoko': '剪贴板历史管理，支持搜索、收藏与快捷粘贴。',
+    'com.82flex.unseens': '绕过截图与录屏检测，保护屏幕内容隐私。',
+    'com.exile90.icleanerpros': '系统垃圾清理、启动项与插件管理工具。',
+    'com.hk.crane.cn.rl': 'Crane 简体中文汉化包，需先安装 Crane 本体。',
+    'com.hk.snapper3.cn.rl': 'Snapper3 简体中文汉化包，含控制中心模块。',
+    'com.ngkhoi.26home': 'iOS 26 风格液态玻璃桌面美化（RootHide）。'
+  };
+
   const prep = o => ({
     name: o.Name || o.Package, id: o.Package, version: o.Version || '', arch: o.Architecture || '',
-    section: o.Section || '', desc: (o.Description || '').trim(), size: Number(o.Size || 0),
+    section: o.Section || '', desc: DESC_OVERRIDES[o.Package] || (o.Description || '').trim(), size: Number(o.Size || 0),
     author: o.Author || o.Maintainer || '', depends: o.Depends || '', conflicts: o.Conflicts || '',
     file: (o.Filename || '').replace(/^\.\//, ''),
     icon: /^(https:\/\/|icons\/)/i.test(o.Icon || '') ? o.Icon : ''
   });
 
-  let PKGS = [], BUILD = null, state = { q: '', arch: '' };
+  let PKGS = [], BUILD = null, currentPkg = null, state = { q: '', cat: '' };
 
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -439,21 +457,30 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
     </article>`;
   }
 
+  function catOf(p) {
+    const s = (p.section || '') + ' ' + (p.name || '');
+    if (/汉化|中文|简体/.test(s)) return 'lang';
+    if (/工具|Bootstrap|Utilities|Development|Terminal|Packaging/i.test(s)) return 'tool';
+    return 'plugin';
+  }
+
   function renderChips() {
-    const archs = [...new Set(PKGS.map(p => p.arch).filter(Boolean))].sort();
-    const items = [{ k: '', t: '全部', n: PKGS.length }].concat(archs.map(a => ({ k: a, t: shortArch(a), n: PKGS.filter(p => p.arch === a).length })));
-    chips.innerHTML = items.map(it => `<button class="chip${state.arch === it.k ? ' on' : ''}" data-arch="${esc(it.k)}">${esc(it.t)} <span style="opacity:.6">${it.n}</span></button>`).join('');
+    const cats = [{ k: '', t: '全部' }, { k: 'plugin', t: '插件' }, { k: 'tool', t: '工具' }, { k: 'lang', t: '汉化' }];
+    chips.innerHTML = cats.map(c => {
+      const n = c.k ? PKGS.filter(p => catOf(p) === c.k).length : PKGS.length;
+      return `<button class="chip${state.cat === c.k ? ' on' : ''}" data-cat="${esc(c.k)}">${esc(c.t)} <span style="opacity:.6">${n}</span></button>`;
+    }).join('');
   }
 
   function render() {
     const term = state.q.trim().toLowerCase();
     const list = PKGS.filter(p =>
-      (!state.arch || p.arch === state.arch) &&
+      (!state.cat || catOf(p) === state.cat) &&
       (!term || (p.name + ' ' + p.id + ' ' + p.desc + ' ' + p.section).toLowerCase().includes(term))
     );
     const cnt = $('#count');
     if (!PKGS.length) { if (cnt) cnt.textContent = '–'; return; }
-    if (cnt) cnt.textContent = (term || state.arch) ? `${list.length} 个结果` : `${PKGS.length} 个插件`;
+    if (cnt) cnt.textContent = (term || state.cat) ? `${list.length} 个结果` : `${PKGS.length} 个插件`;
     grid.innerHTML = list.length
       ? list.map(cardHTML).join('')
       : `<div class="empty"><b>没有匹配的插件</b><span>换个关键词或切换架构试试</span></div>`;
@@ -461,12 +488,14 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
 
   function stats() {
     $('#statPkg').textContent = PKGS.length;
-    $('#statArch').textContent = new Set(PKGS.map(p => p.arch).filter(Boolean)).size;
+    const total = PKGS.reduce((sum, p) => sum + (p.size || 0), 0);
+    $('#statSize').textContent = total >= 1048576 ? (total / 1048576).toFixed(1) + ' MB' : Math.round(total / 1024) + ' KB';
     $('#statDate').textContent = BUILD ? relTime(BUILD) : '–';
     $('#build').textContent = BUILD ? BUILD.toISOString().slice(0, 10) : '–';
   }
 
   function openSheet(p) {
+    currentPkg = p;
     const [a, b] = grad(p.id);
     $('#dAvatar').innerHTML = avatarInner(p.name, p.icon);
     $('#dAvatar').style.background = `linear-gradient(135deg,${a},${b})`;
@@ -479,6 +508,25 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
     if (typeof sheet.showModal === 'function') { sheet.showModal(); }
     else { sheet.setAttribute('open', ''); sheet.classList.add('fallback'); document.body.style.overflow = 'hidden'; }
   }
+  $('#dCopyId').addEventListener('click', async () => {
+    if (!currentPkg) return;
+    try { await navigator.clipboard.writeText(currentPkg.id); }
+    catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = currentPkg.id; ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+    }
+    toast('已复制标识');
+  });
+  $('#dShare').addEventListener('click', async () => {
+    if (!currentPkg) return;
+    const data = { title: currentPkg.name, text: `${currentPkg.name} ${currentPkg.version} · ${currentPkg.id}`, url: SRC };
+    if (navigator.share) { try { await navigator.share(data); } catch (_) {} return; }
+    try { await navigator.clipboard.writeText(SRC); } catch (_) {}
+    toast('已复制源地址');
+  });
   function closeSheet() {
     try { if (sheet.open && typeof sheet.close === 'function') sheet.close(); } catch (_) {}
     sheet.removeAttribute('open'); sheet.classList.remove('fallback'); document.body.style.overflow = '';
@@ -498,7 +546,7 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
 
   chips.addEventListener('click', e => {
     const c = e.target.closest('.chip'); if (!c) return;
-    state.arch = c.dataset.arch; renderChips(); render();
+    state.cat = c.dataset.cat; renderChips(); render();
   });
   const clearQ = $('#clearQ'), kbdHint = document.querySelector('.search kbd');
   function syncSearchUI() {

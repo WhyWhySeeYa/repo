@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,7 +33,7 @@ jobs:
           mkdir -p public/debs
           touch public/.nojekyll
           cp -f debs/*.deb public/debs/ 2>/dev/null || true
-          cp -f icon.png CydiaIcon.png icon-256.png public/ 2>/dev/null || true
+          cp -f icon.png CydiaIcon.png icon-256.png og.png public/ 2>/dev/null || true
           cp -f index.html public/
           mkdir -p public/icons
           cp -f icons/*.png public/icons/ 2>/dev/null || true
@@ -95,3 +95,16 @@ jobs:
 
       - uses: actions/deploy-pages@v4
         id: deployment
+        continue-on-error: true
+
+      - name: Wait before retry
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 20
+
+      - uses: actions/deploy-pages@v4
+        id: deployment2
+        if: steps.deployment.outcome == 'failure'
+
+      - name: Fail if deploy failed twice
+        if: steps.deployment.outcome == 'failure' && steps.deployment2.outcome == 'failure'
+        run: exit 1
