@@ -150,6 +150,7 @@ h1{
   font-size:10.5px;color:var(--muted);border:1px solid var(--stroke);border-radius:6px;padding:2px 6px;
 }
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.chips[hidden]{display:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{
   flex:none;padding:9px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--stroke);
@@ -340,7 +341,7 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
     icon: /^(https:\/\/|icons\/)/i.test(o.Icon || '') ? o.Icon : ''
   });
 
-  let PKGS = [], BUILD = null, state = { q: '', cat: '' };
+  let PKGS = [], BUILD = null, state = { q: '', section: '' };
 
   function toast(msg) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -392,30 +393,23 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
     </article>`;
   }
 
-  function catOf(p) {
-    const s = (p.section || '') + ' ' + (p.name || '');
-    if (/汉化|中文|简体/.test(s)) return 'lang';
-    if (/工具|Bootstrap|Utilities|Development|Terminal|Packaging/i.test(s)) return 'tool';
-    return 'plugin';
-  }
-
   function renderChips() {
-    const cats = [{ k: '', t: '全部' }, { k: 'plugin', t: '插件' }, { k: 'tool', t: '工具' }, { k: 'lang', t: '汉化' }].filter(c => c.k === '' || PKGS.some(p => catOf(p) === c.k));
-    chips.innerHTML = cats.map(c => {
-      const n = c.k ? PKGS.filter(p => catOf(p) === c.k).length : PKGS.length;
-      return `<button class="chip${state.cat === c.k ? ' on' : ''}" data-cat="${esc(c.k)}">${esc(c.t)} <span style="opacity:.6">${n}</span></button>`;
-    }).join('');
+    const secs = [...new Set(PKGS.map(p => p.section).filter(Boolean))].sort();
+    if (secs.length <= 1) { chips.hidden = true; return; }
+    chips.hidden = false;
+    const items = [{ k: '', t: '全部', n: PKGS.length }].concat(secs.map(sec => ({ k: sec, t: sec, n: PKGS.filter(p => p.section === sec).length })));
+    chips.innerHTML = items.map(it => `<button class="chip${state.section === it.k ? ' on' : ''}" data-section="${esc(it.k)}">${esc(it.t)} <span style="opacity:.6">${it.n}</span></button>`).join('');
   }
 
   function render() {
     const term = state.q.trim().toLowerCase();
     const list = PKGS.filter(p =>
-      (!state.cat || catOf(p) === state.cat) &&
+      (!state.section || p.section === state.section) &&
       (!term || (p.name + ' ' + p.id + ' ' + p.desc + ' ' + p.section).toLowerCase().includes(term))
     );
     const cnt = $('#count');
     if (!PKGS.length) { if (cnt) cnt.textContent = '–'; return; }
-    if (cnt) cnt.textContent = (term || state.cat) ? `${list.length} 个结果` : `${PKGS.length} 个插件`;
+    if (cnt) cnt.textContent = (term || state.section) ? `${list.length} 个结果` : `${PKGS.length} 个插件`;
     grid.innerHTML = list.length
       ? list.map(cardHTML).join('')
       : `<div class="empty"><b>没有匹配的插件</b><span>换个关键词或切换架构试试</span></div>`;
@@ -431,7 +425,7 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
 
   chips.addEventListener('click', e => {
     const c = e.target.closest('.chip'); if (!c) return;
-    state.cat = c.dataset.cat; renderChips(); render();
+    state.section = c.dataset.section; renderChips(); render();
   });
   const clearQ = $('#clearQ'), kbdHint = document.querySelector('.search kbd');
   function syncSearchUI() {
