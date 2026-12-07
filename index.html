@@ -54,7 +54,7 @@ button{font:inherit;color:inherit}
   .aurora .a3{opacity:.12}
 }
 .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
-.hero{text-align:center;padding:62px 0 8px}
+.hero{text-align:center;padding:62px 22px 8px}
 @media (max-width:480px){.hero{padding-top:42px}.repoicon{width:84px;height:84px;border-radius:22px}}
 .repoicon{
   width:96px;height:96px;border-radius:26px;display:inline-block;object-fit:cover;
@@ -111,7 +111,7 @@ h1{
 .alt a:hover{color:var(--text);border-color:var(--muted)}
 .alt span{margin:0 7px;opacity:.4}
 .stats{
-  display:flex;align-items:stretch;justify-content:center;max-width:520px;margin:28px auto 0;
+  display:flex;align-items:stretch;justify-content:center;width:100%;max-width:none;margin:28px 0 0;
   padding:6px;border-radius:16px;background:var(--surface);border:1px solid var(--stroke);
   backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
 }
@@ -167,13 +167,14 @@ h1{
 .names{min-width:0;flex:1}
 .names h3{margin:1px 0 3px;font-size:16.5px;font-weight:650;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pkgid{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pills{display:flex;flex-wrap:wrap;gap:5px}
+.pills{display:flex;flex-wrap:nowrap;gap:5px;min-width:0}
 .pill{
   padding:3px 8px;border-radius:7px;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:10.5px;
   background:rgba(255,255,255,.055);border:1px solid var(--stroke);color:var(--muted);
+  flex:none;white-space:nowrap;
 }
 @media (prefers-color-scheme:light){.pill{background:rgba(16,32,64,.04)}}
-.pill.ver{color:#6fb4ff;background:rgba(77,163,255,.13);border-color:rgba(77,163,255,.28)}
+.pill.ver{color:#6fb4ff;background:rgba(77,163,255,.13);border-color:rgba(77,163,255,.28);flex:0 1 auto;min-width:0;max-width:58%;overflow:hidden;text-overflow:ellipsis}
 .pill.arch-arm64e{color:#b39dff;background:rgba(139,107,255,.13);border-color:rgba(139,107,255,.28)}
 .pill.arch-arm64{color:#6fb4ff;background:rgba(77,163,255,.13);border-color:rgba(77,163,255,.28)}
 .pill.arch-arm{color:#4ed8c3;background:rgba(18,181,201,.13);border-color:rgba(18,181,201,.3)}
