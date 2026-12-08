@@ -29,7 +29,15 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends dpkg-dev bzip2
+          sudo apt-get install -y --no-install-recommends dpkg-dev bzip2 python3-pil
+          for f in debs/*.deb; do
+            [ -e "$f" ] || continue
+            if ! sudo dpkg-deb -f "$f" Package >/dev/null 2>&1 || ! sudo dpkg-deb -c "$f" >/dev/null 2>&1; then
+              echo "::error file=$f::deb 校验失败：$f"
+              exit 1
+            fi
+          done
+          python3 -c "import json; json.load(open('meta.json'))" || { echo "::error::meta.json 不是合法 JSON"; exit 1; }
           mkdir -p public/debs
           touch public/.nojekyll
           cp -f debs/*.deb public/debs/ 2>/dev/null || true
@@ -43,7 +51,8 @@ jobs:
           cp -f Packages Packages.raw
           # 把远程 Icon 镜像到本地，客户端不用等第三方域名
           python3 - <<'PY'
-          import os, re, json, urllib.request
+          import os, re, json, shutil, subprocess, tempfile, urllib.request
+          from PIL import Image
           text = open('Packages', encoding='utf-8').read()
           parts = text.split('\n\n')
           os.makedirs('icons', exist_ok=True)
@@ -93,6 +102,56 @@ jobs:
                       parts[i] = re.sub(r'^Icon: .*\n?', '', st, count=1, flags=re.M)
               except Exception:
                   parts[i] = re.sub(r'^Icon: .*\n?', '', st, count=1, flags=re.M)
+          BAD_ICON = ('settingsicon', 'clockicon', 'editiconbutton', 'appicon12', 'white', 'background', 'bgicon')
+          def best_icon(root):
+              best = None
+              for dirpath, _, files in os.walk(root):
+                  for f in files:
+                      if not f.lower().endswith('.png') or 'icon' not in f.lower():
+                          continue
+                      low = f.lower()
+                      if any(b in low for b in BAD_ICON):
+                          continue
+                      p = os.path.join(dirpath, f)
+                      try:
+                          im = Image.open(p); w, h = im.size
+                      except Exception:
+                          continue
+                      if w < 48 or h < 48:
+                          continue
+                      score = w * h
+                      if '.app/' in p and low.startswith('appicon'):
+                          score *= 4
+                      if 'preferencebundles' in p.lower():
+                          score *= 2
+                      if best is None or score > best[0]:
+                          best = (score, p)
+              return best
+          for i, st in enumerate(parts):
+              m = re.search(r'^Package: (.+)$', st, re.M)
+              fm = re.search(r'^Filename: (.+)$', st, re.M)
+              if not (m and fm):
+                  continue
+              pkg = m.group(1).strip()
+              local = 'icons/%s.png' % pkg
+              if os.path.exists(local):
+                  continue
+              deb = fm.group(1).strip()
+              if not os.path.exists(deb):
+                  continue
+              tmp = tempfile.mkdtemp()
+              try:
+                  subprocess.run(['dpkg-deb', '-x', deb, tmp], check=False, capture_output=True)
+                  best = best_icon(tmp)
+                  if best:
+                      im = Image.open(best[1]).convert('RGBA')
+                      w, h = im.size; side = min(w, h)
+                      im = im.crop(((w-side)//2, (h-side)//2, (w-side)//2+side, (h-side)//2+side))
+                      if im.size[0] > 256:
+                          im = im.resize((256, 256), Image.LANCZOS)
+                      im.save(local, optimize=True)
+              finally:
+                  shutil.rmtree(tmp, ignore_errors=True)
           for i, st in enumerate(parts):
               m = re.search(r'^Package: (.+)$', st, re.M)
               if not m:

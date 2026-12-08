@@ -69,6 +69,19 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
 .actions{display:flex;gap:8px;margin-top:18px}
 .actions button{flex:1;padding:10px 12px}
 .actions .ghost{color:var(--muted)}
+.token-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.token-row button{padding:6px 10px;font-size:11.5px}
+.note-inline{font-size:11px;color:var(--muted)}
+.filebtn{display:inline-block;padding:8px 12px;border-radius:9px;border:1px solid var(--stroke);background:var(--card);font-size:12px;font-weight:600;cursor:pointer;margin:0}
+.filebtn:hover{border-color:rgba(77,163,255,.5)}
+.upload-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.bulk{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:0 0 10px}
+.bulk[hidden]{display:none}
+.bulk input{flex:1;min-width:140px;padding:9px 11px;border-radius:10px;border:1px solid var(--stroke);background:var(--card);color:var(--text);font-size:13px}
+.bulk span{font-size:12px;color:var(--muted)}
+.tile.selected{border-color:var(--accent);box-shadow:0 0 0 2px rgba(77,163,255,.25)}
+.publish.fail::before{background:#e5484d}
+.publish a{color:var(--accent);text-decoration:none}
 .links{display:flex;gap:14px;margin-top:14px;flex-wrap:wrap}
 .link{padding:0;border:0;background:none;color:var(--muted);font-size:11.5px;text-decoration:underline;text-underline-offset:2px}
 .link.danger{color:#e5484d}
@@ -93,8 +106,14 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
     <summary id="tokenSummary">GitHub Token</summary>
     <label for="token">Token</label>
     <input id="token" type="password" placeholder="github_pat_... 或 ghp_..." autocomplete="off">
+    <div class="token-row"><button id="testToken" type="button">测试权限</button><span id="tokenState" class="note-inline"></span></div>
     <label class="check"><input id="remember" type="checkbox"> 记住在本机浏览器</label>
     <p class="note">fine-grained token，仅本仓库 <b>Contents: Read and write</b>；只保存在本机浏览器。</p>
+  </details>
+  <details class="token" id="uploadBox">
+    <summary>上传新插件 (.deb)</summary>
+    <label class="filebtn">选择 .deb 文件<input id="fDeb" type="file" accept=".deb" hidden></label>
+    <p class="note">上传后自动触发构建；图标会从 deb 内自动提取。</p>
   </details>
 </header>
 
@@ -102,10 +121,17 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
   <div class="wrap toolbar">
     <div class="search"><input id="search" placeholder="搜索名称、标识、分区或描述"></div>
     <span class="count" id="count">–</span>
+    <button id="selectMode" type="button">多选</button>
     <button id="export">导出</button>
     <button id="submit" class="primary">提交</button>
   </div>
   <div class="wrap publish" id="publishState">–</div>
+  <div class="wrap bulk" id="bulkBar" hidden>
+    <span id="bulkCount">已选 0 个</span>
+    <input id="bulkSection" list="sections" placeholder="分区，如 插件 / 工具 / 汉化">
+    <button id="bulkApply" class="primary" type="button">应用分区</button>
+    <button id="bulkCancel" type="button">取消</button>
+  </div>
 </div>
 
 <main class="wrap"><div class="grid" id="grid"></div></main>
@@ -122,6 +148,7 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
     <label>分区<input id="fSection" list="sections" autocomplete="off"></label>
     <label>描述<textarea id="fDesc" rows="3"></textarea></label>
     <label>图标<input id="fIcon" placeholder="icons/xxx.png 或 https://..." autocomplete="off"></label>
+    <div class="upload-row"><label class="filebtn">上传图片<input id="fIconFile" type="file" accept="image/*" hidden></label><span class="note-inline">自动裁成 256×256 PNG</span></div>
     <div class="links">
       <button id="eUndo" class="link" type="button">撤销未提交修改</button>
       <button id="eRaw" class="link danger" type="button">恢复 deb 原始值</button>
@@ -139,12 +166,17 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
 (() => {
   const $ = s => document.querySelector(s);
   const API = 'https://api.github.com/repos/WhyWhySeeYa/repo/contents/meta.json';
-  const KEY = 'repo-meta-v1', TKEY = 'repo-gh-token';
-  let PKGS = [], META = {}, DRAFT = {}, RAW = {}, EFF = {}, cur = null, submittedAt = 0, pollTimer = null;
+  const REPO_API = 'https://api.github.com/repos/WhyWhySeeYa/repo';
+  const KEY = 'repo-meta-v1', TKEY = 'repo-gh-token', PKEY = 'repo-pending';
+  let PKGS = [], META = {}, DRAFT = {}, RAW = {}, EFF = {}, cur = null;
+  let submittedAt = 0, pollTimer = null, lastCommitSha = '', buildState = '', lastRunUrl = '', submittedDraft = null;
+  let selecting = false; const selected = new Set();
+  let editSnapshot = null;
   const editor = $('#editor');
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const letter = s => (Array.from((s || '').trim())[0] || '?').toUpperCase();
+  const clone = o => JSON.parse(JSON.stringify(o));
   const GRADS = [['#4da3ff','#7b6cff'],['#ff7a59','#ff3d7f'],['#22c1a4','#0e9f6e'],['#f6b73c','#f2622e'],['#8e6bff','#4a3aff'],['#2bb3ff','#0f6bff'],['#ff6ea9','#b44dff'],['#39d98a','#12a06a']];
   const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
   const grad = s => GRADS[hash(s) % GRADS.length];
@@ -175,18 +207,29 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
     return ka.length === kb.length && ka.every((k, i) => k === kb[i] && a[k] === b[k]);
   }
   function isDirty(p) { return !same(DRAFT[p.id] || {}, META[p.id] || {}); }
-  function autoSave() { try { localStorage.setItem(KEY, JSON.stringify(DRAFT)); } catch (e) {} }
   function sameMeta(a, b) {
     const ka = Object.keys(a || {}).sort(), kb = Object.keys(b || {}).sort();
     if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) return false;
     return ka.every(k => same(a[k] || {}, b[k] || {}));
   }
+  function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, draft: DRAFT, base: META })); } catch (e) {} }
+  const autoSave = saveLocal;
+
   function renderPublish() {
     const el = $('#publishState'); if (!el) return;
     const n = PKGS.filter(isDirty).length;
-    if (submittedAt && !n) { el.className = 'wrap publish pending'; el.textContent = '已提交 GitHub，等待构建上线…'; }
-    else if (n) { el.className = 'wrap publish draft'; el.textContent = `本地草稿：${n} 个待发布`; }
-    else { el.className = 'wrap publish ok'; el.textContent = '全部已上线'; }
+    if (buildState === 'fail') {
+      el.className = 'wrap publish fail';
+      el.innerHTML = '构建失败' + (lastRunUrl ? ' · <a href="' + esc(lastRunUrl) + '" target="_blank" rel="noopener">查看日志</a>' : '');
+      return;
+    }
+    if (submittedAt && !n) {
+      el.className = 'wrap publish pending';
+      el.textContent = buildState === 'ok' ? '构建成功，等待 Pages 上线…' : '已提交，构建中…';
+      return;
+    }
+    if (n) { el.className = 'wrap publish draft'; el.textContent = '本地草稿：' + n + ' 个待发布'; return; }
+    el.className = 'wrap publish ok'; el.textContent = '全部已上线';
   }
 
   function avatarHTML(name, id, icon) {
@@ -196,11 +239,17 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
   }
 
   function tileHTML(p, i) {
-    return `<button class="tile" data-id="${esc(p.id)}" type="button" style="--i:${Math.min(i, 16)}">
+    const cls = 'tile' + (selected.has(p.id) ? ' selected' : '');
+    return `<button class="${cls}" data-id="${esc(p.id)}" type="button" style="--i:${Math.min(i, 16)}">
       ${isDirty(p) ? '<span class="edited"></span>' : ''}
       ${avatarHTML(eff(p, 'name'), p.id, eff(p, 'icon'))}
       <b>${esc(eff(p, 'name'))}</b>
     </button>`;
+  }
+
+  function updateBulk() {
+    const bc = $('#bulkCount'); if (bc) bc.textContent = '已选 ' + selected.size + ' 个';
+    const ba = $('#bulkApply'); if (ba) ba.disabled = !selected.size;
   }
 
   function renderGrid() {
@@ -208,8 +257,17 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
     const list = PKGS.filter(p => !term || (eff(p, 'name') + ' ' + p.id + ' ' + eff(p, 'section') + ' ' + eff(p, 'description')).toLowerCase().includes(term));
     const edited = PKGS.filter(isDirty).length;
     $('#count').textContent = `${list.length} / ${PKGS.length}${edited ? ' · ' + edited + ' 待发布' : ''}`;
-    renderPublish();
+    renderPublish(); updateBulk();
     $('#grid').innerHTML = list.length ? list.map(tileHTML).join('') : '<div class="empty">没有匹配的包</div>';
+  }
+
+  function fieldsValue() {
+    return {
+      name: $('#fName').value.trim(),
+      section: $('#fSection').value.trim(),
+      description: $('#fDesc').value.trim(),
+      icon: $('#fIcon').value.trim()
+    };
   }
 
   function openEditor(p) {
@@ -227,6 +285,7 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
     $('#fIcon').value = icon;
     $('#eUndo').hidden = !isDirty(p);
     $('#eRaw').hidden = !((DRAFT[p.id] && Object.keys(DRAFT[p.id]).length) || (META[p.id] && Object.keys(META[p.id]).length));
+    editSnapshot = fieldsValue();
     updatePreview();
     if (typeof editor.showModal === 'function') editor.showModal();
     else { editor.setAttribute('open', ''); editor.classList.add('fallback'); }
@@ -245,9 +304,13 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
   $('#fName').addEventListener('input', updatePreview);
   $('#fIcon').addEventListener('input', updatePreview);
 
-  function closeEditor() {
+  function closeEditor(force) {
+    if (!force && cur && editSnapshot && !same(fieldsValue(), editSnapshot)) {
+      if (!confirm('放弃未保存的修改？')) return;
+    }
     try { if (editor.open && typeof editor.close === 'function') editor.close(); } catch (_) {}
-    editor.removeAttribute('open'); editor.classList.remove('fallback'); cur = null;
+    editor.removeAttribute('open'); editor.classList.remove('fallback');
+    cur = null; editSnapshot = null;
   }
 
   function saveEditor() {
@@ -258,32 +321,70 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
       if (v && v !== orig) o[k] = v;
     });
     if (Object.keys(o).length) DRAFT[cur.id] = o; else delete DRAFT[cur.id];
-    autoSave(); renderGrid(); closeEditor(); status('已自动保存到本机草稿，记得提交');
+    autoSave(); renderGrid(); closeEditor(true); status('已自动保存到本机草稿，记得提交');
   }
 
   $('#eSave').addEventListener('click', saveEditor);
-  $('#eCancel').addEventListener('click', closeEditor);
-  $('#eClose').addEventListener('click', closeEditor);
+  $('#eCancel').addEventListener('click', () => closeEditor());
+  $('#eClose').addEventListener('click', () => closeEditor());
   $('#eUndo').addEventListener('click', () => {
     if (!cur) return;
-    if (META[cur.id]) DRAFT[cur.id] = JSON.parse(JSON.stringify(META[cur.id])); else delete DRAFT[cur.id];
-    autoSave(); renderGrid(); closeEditor(); status('已撤销未提交的修改');
+    if (META[cur.id]) DRAFT[cur.id] = clone(META[cur.id]); else delete DRAFT[cur.id];
+    autoSave(); renderGrid(); closeEditor(true); status('已撤销未提交的修改');
   });
   $('#eRaw').addEventListener('click', () => {
     if (!cur) return;
     if (!confirm('清除该插件的所有覆盖，恢复 deb 原始值？')) return;
-    delete DRAFT[cur.id]; autoSave(); renderGrid(); closeEditor(); status('已恢复 deb 原始值');
+    delete DRAFT[cur.id]; autoSave(); renderGrid(); closeEditor(true); status('已恢复 deb 原始值');
   });
   editor.addEventListener('click', e => { if (e.target === editor) closeEditor(); });
+  editor.addEventListener('cancel', e => {
+    if (cur && editSnapshot && !same(fieldsValue(), editSnapshot)) { e.preventDefault(); closeEditor(); }
+  });
+  editor.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); saveEditor(); }
+  });
 
   $('#grid').addEventListener('click', e => {
     const c = e.target.closest('.tile'); if (!c) return;
+    if (selecting) {
+      const id = c.dataset.id;
+      if (selected.has(id)) selected.delete(id); else selected.add(id);
+      renderGrid(); return;
+    }
     const p = PKGS.find(x => x.id === c.dataset.id); if (p) openEditor(p);
   });
   $('#grid').addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const c = e.target.closest('.tile'); if (!c) return;
-    e.preventDefault(); const p = PKGS.find(x => x.id === c.dataset.id); if (p) openEditor(p);
+    e.preventDefault();
+    if (selecting) { c.click(); return; }
+    const p = PKGS.find(x => x.id === c.dataset.id); if (p) openEditor(p);
+  });
+
+  $('#selectMode').addEventListener('click', () => {
+    selecting = !selecting; selected.clear();
+    $('#bulkBar').hidden = !selecting;
+    $('#selectMode').textContent = selecting ? '退出多选' : '多选';
+    renderGrid();
+  });
+  $('#bulkCancel').addEventListener('click', () => {
+    selecting = false; selected.clear();
+    $('#bulkBar').hidden = true; $('#selectMode').textContent = '多选'; renderGrid();
+  });
+  $('#bulkApply').addEventListener('click', () => {
+    if (!selected.size) return;
+    const val = $('#bulkSection').value.trim();
+    selected.forEach(id => {
+      const o = Object.assign({}, DRAFT[id] || {});
+      if (val) o.section = val; else delete o.section;
+      if (Object.keys(o).length) DRAFT[id] = o; else delete DRAFT[id];
+    });
+    autoSave();
+    const n = selected.size; selected.clear(); selecting = false;
+    $('#bulkBar').hidden = true; $('#selectMode').textContent = '多选';
+    renderGrid();
+    status(val ? `已把 ${n} 个包设为「${val}」` : `已清除 ${n} 个包的分区覆盖`);
   });
 
   $('#search').addEventListener('input', renderGrid);
@@ -292,6 +393,103 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'meta.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000); status('已导出 meta.json');
   });
+
+  $('#testToken').addEventListener('click', async () => {
+    const token = $('#token').value.trim();
+    if (!token) { status('先填 token'); return; }
+    $('#tokenState').textContent = '验证中…';
+    try {
+      const r = await fetch(REPO_API, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const ok = !!(j.permissions && j.permissions.push);
+      $('#tokenState').textContent = ok ? '有写权限' : '只读';
+      status(ok ? 'Token 有效，有 Contents 写权限' : 'Token 有效，但没有写权限');
+    } catch (e) { $('#tokenState').textContent = '无效'; status('Token 无效：' + e.message); }
+  });
+
+  function resizeImage(file, size) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+        const s = Math.min(img.width, img.height);
+        ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/png'));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片读取失败')); };
+      img.src = url;
+    });
+  }
+
+  $('#fIconFile').addEventListener('change', async e => {
+    const file = e.target.files[0]; if (!file || !cur) return;
+    const token = $('#token').value.trim();
+    if (!token) { status('上传图标需要先填 token'); e.target.value = ''; return; }
+    status('正在上传图标…');
+    try {
+      const dataUrl = await resizeImage(file, 256);
+      const b64 = dataUrl.split(',')[1];
+      const path = 'icons/' + encodeURIComponent(cur.id) + '.png';
+      const api = REPO_API + '/contents/' + path;
+      let sha = null;
+      const g = await fetch(api + '?ref=main', { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+      if (g.ok) sha = (await g.json()).sha;
+      else if (g.status !== 404) throw new Error('读取图标失败 ' + g.status);
+      const body = { message: 'chore(icons): 更新 ' + cur.id + ' 图标', content: b64, branch: 'main' };
+      if (sha) body.sha = sha;
+      const r = await fetch(api, { method: 'PUT', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error('上传失败 ' + r.status);
+      $('#fIcon').value = 'icons/' + cur.id + '.png';
+      updatePreview();
+      status('图标已上传，保存并提交后生效');
+    } catch (err) { status(err.message); }
+    finally { e.target.value = ''; }
+  });
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(',')[1]);
+      r.onerror = () => reject(new Error('文件读取失败'));
+      r.readAsDataURL(file);
+    });
+  }
+
+  $('#fDeb').addEventListener('change', async e => {
+    const file = e.target.files[0]; if (!file) return;
+    const token = $('#token').value.trim();
+    if (!token) { status('上传需要先填 token'); e.target.value = ''; return; }
+    if (file.size > 45 * 1024 * 1024) { status('文件超过 45MB，请改用 git 推送'); e.target.value = ''; return; }
+    status('正在上传 ' + file.name + '…');
+    try {
+      const b64 = await fileToBase64(file);
+      const path = 'debs/' + encodeURIComponent(file.name);
+      const api = REPO_API + '/contents/' + path;
+      let sha = null;
+      const g = await fetch(api + '?ref=main', { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+      if (g.ok) sha = (await g.json()).sha;
+      else if (g.status !== 404) throw new Error('读取失败 ' + g.status);
+      const body = { message: 'feat(debs): 上传 ' + file.name, content: b64, branch: 'main' };
+      if (sha) body.sha = sha;
+      const r = await fetch(api, { method: 'PUT', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error('上传失败 ' + r.status);
+      const j = await r.json();
+      lastCommitSha = (j.commit && j.commit.sha) || '';
+      submittedAt = Date.now(); buildState = 'running'; lastRunUrl = ''; submittedDraft = null;
+      setPending(); renderPublish(); pollBuild();
+      status('已上传，构建中…');
+    } catch (err) { status(err.message); }
+    finally { e.target.value = ''; }
+  });
+
+  function setPending() {
+    try { localStorage.setItem(PKEY, JSON.stringify({ sha: lastCommitSha, at: submittedAt, draft: submittedDraft })); } catch (e) {}
+  }
+  function clearPending() { try { localStorage.removeItem(PKEY); } catch (e) {} }
 
   $('#submit').addEventListener('click', async () => {
     const token = $('#token').value.trim();
@@ -307,6 +505,7 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
         try { remote = JSON.parse(decodeURIComponent(escape(atob((j.content || '').replace(/\n/g, ''))))); } catch (e) { remote = {}; }
       } else if (g.status !== 404) throw new Error('读取 meta.json 失败：' + g.status);
       let changed = 0;
+      const conflicts = [];
       const ids = new Set([...Object.keys(DRAFT), ...Object.keys(META)]);
       ids.forEach(id => {
         const d = DRAFT[id] || {}, m = META[id] || {};
@@ -314,6 +513,8 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
         keys.forEach(k => {
           const dv = d[k] || '', mv = m[k] || '';
           if (dv !== mv) {
+            const rv = ((remote[id] || {})[k] || '');
+            if (rv !== mv && rv !== dv) conflicts.push(id + '.' + k);
             changed++;
             remote[id] = remote[id] || {};
             if (dv) remote[id][k] = dv; else delete remote[id][k];
@@ -322,20 +523,66 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
         if (remote[id] && !Object.keys(remote[id]).length) delete remote[id];
       });
       if (!changed) { status('没有需要提交的改动'); return; }
+      if (conflicts.length) {
+        const msg = '以下字段在远端已被修改，继续提交会覆盖：\n' + conflicts.slice(0, 6).join('\n') + (conflicts.length > 6 ? '\n…' : '') + '\n\n继续？';
+        if (!confirm(msg)) return;
+      }
       const content = JSON.stringify(remote, null, 2) + '\n';
       const body = { message: 'chore(meta): 更新插件元数据', content: btoa(unescape(encodeURIComponent(content))), branch: 'main' };
       if (sha) body.sha = sha;
       const r = await fetch(API, { method: 'PUT', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (!r.ok) { const t = await r.text(); throw new Error('提交失败：' + r.status + ' ' + t.slice(0, 120)); }
-      autoSave();
-      META = JSON.parse(JSON.stringify(DRAFT));
+      const j = await r.json();
+      lastCommitSha = (j.commit && j.commit.sha) || '';
+      META = clone(DRAFT);
+      submittedDraft = clone(DRAFT);
       submittedAt = Date.now();
+      buildState = 'running';
+      lastRunUrl = '';
+      autoSave();
+      setPending();
       renderGrid();
-      status('已提交 GitHub，等待构建上线');
-      pollLive();
+      status('已提交 GitHub，构建中…');
+      pollBuild();
     } catch (e) { status(e.message); }
     finally { btn.disabled = false; btn.textContent = '提交'; }
   });
+
+  function pollBuild() {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(async () => {
+      try {
+        if (lastCommitSha) {
+          const headers = { Accept: 'application/vnd.github+json' };
+          const token = $('#token').value.trim();
+          if (token) headers.Authorization = 'Bearer ' + token;
+          const r = await fetch(REPO_API + '/actions/runs?head_sha=' + lastCommitSha + '&per_page=1', { headers });
+          if (r.ok) {
+            const j = await r.json();
+            const run = (j.workflow_runs || [])[0];
+            if (run && run.status === 'completed') {
+              if (run.conclusion === 'success') {
+                buildState = 'ok'; renderPublish();
+                if (submittedDraft) { pollLive(); }
+                else { submittedAt = 0; buildState = ''; clearPending(); renderGrid(); status('构建成功'); }
+                return;
+              }
+              buildState = 'fail'; lastRunUrl = run.html_url || '';
+              submittedAt = 0; submittedDraft = null; clearPending();
+              renderPublish(); status('构建失败，点状态栏查看日志');
+              return;
+            }
+          }
+        }
+      } catch (e) {}
+      if (submittedAt && Date.now() - submittedAt < 600000) pollBuild();
+      else if (submittedAt) {
+        buildState = 'fail'; lastRunUrl = REPO_API + '/actions';
+        submittedAt = 0; submittedDraft = null; clearPending();
+        renderPublish(); status('构建超时，检查 Actions');
+      }
+    }, 10000);
+  }
 
   function pollLive() {
     clearTimeout(pollTimer);
@@ -344,12 +591,30 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
         const r = await fetch('meta.json?t=' + Date.now(), { cache: 'no-store' });
         if (r.ok) {
           const live = await r.json();
-          if (sameMeta(live, DRAFT)) { submittedAt = 0; renderGrid(); status('已上线'); return; }
+          if (submittedDraft && sameMeta(live, submittedDraft)) {
+            submittedAt = 0; buildState = ''; submittedDraft = null;
+            clearPending(); renderGrid(); status('已上线');
+            return;
+          }
         }
       } catch (e) {}
-      if (submittedAt && Date.now() - submittedAt < 300000) pollLive();
-      else if (submittedAt) { submittedAt = 0; renderGrid(); status('已提交，但 5 分钟仍未上线，检查 Actions'); }
+      if (submittedAt && Date.now() - submittedAt < 600000) pollLive();
+      else if (submittedAt) {
+        submittedAt = 0; buildState = ''; submittedDraft = null;
+        clearPending(); renderGrid(); status('构建完成，但 10 分钟仍未上线');
+      }
     }, 10000);
+  }
+
+  function applyDraft(base, draft, remote) {
+    const out = clone(remote || {});
+    const ids = new Set([...Object.keys(base || {}), ...Object.keys(draft || {})]);
+    ids.forEach(id => {
+      const b = (base || {})[id] || {}, d = (draft || {})[id] || {};
+      if (same(b, d)) return;
+      if (Object.keys(d).length) out[id] = clone(d); else delete out[id];
+    });
+    return out;
   }
 
   async function load() {
@@ -373,18 +638,48 @@ dialog.sheet::backdrop{background:rgba(2,4,10,.55);backdrop-filter:blur(9px);-we
         icon: o.Icon || '', version: o.Version || '', size: Number(o.Size || 0)
       })).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
       if (mr && mr.ok) { try { META = await mr.json(); } catch (e) { META = {}; } }
-      const local = localStorage.getItem(KEY);
-      DRAFT = JSON.parse(JSON.stringify(META));
-      if (local) { try { const l = JSON.parse(local); Object.keys(l).forEach(id => { DRAFT[id] = Object.assign({}, DRAFT[id] || {}, l[id]); }); } catch (e) {} }
+
+      const rawLocal = localStorage.getItem(KEY);
+      let localDraft = null, localBase = null;
+      if (rawLocal) {
+        try {
+          const l = JSON.parse(rawLocal);
+          if (l && l.v === 2) { localDraft = l.draft; localBase = l.base; }
+          else localDraft = l;
+        } catch (e) {}
+      }
+      DRAFT = clone(META);
+      if (localDraft) {
+        if (localBase && !sameMeta(localBase, META)) {
+          const useRemote = confirm('远端 meta.json 有更新，本地草稿可能已过期。\n\n确定 = 用远端覆盖草稿；取消 = 保留本地草稿');
+          DRAFT = useRemote ? clone(META) : applyDraft(localBase, localDraft, META);
+        } else {
+          DRAFT = clone(localDraft);
+        }
+      }
+
       const t = localStorage.getItem(TKEY);
       if (t) { $('#token').value = t; $('#remember').checked = true; $('#tokenSummary').textContent = 'GitHub Token（已保存）'; }
       renderGrid();
+
+      try {
+        const p = JSON.parse(localStorage.getItem(PKEY) || 'null');
+        if (p && Date.now() - p.at < 600000) {
+          lastCommitSha = p.sha || '';
+          submittedAt = p.at;
+          submittedDraft = p.draft || null;
+          buildState = 'running';
+          renderPublish();
+          pollBuild();
+        }
+      } catch (e) {}
     } catch (e) {
       $('#grid').innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
     }
   }
   load();
 })();
+
 </script>
 </body>
 </html>
