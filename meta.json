@@ -14,7 +14,9 @@
     "section": "RootHide"
   },
   "com.dao.powercuff": {
-    "section": "RootHide"
+    "section": "RootHide",
+    "description": "节能插件，效果自测",
+    "icon": "icons/com.dao.powercuff.png"
   },
   "com.daodao.goodwifi": {
     "section": "RootHide"
