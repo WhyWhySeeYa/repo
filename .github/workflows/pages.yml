@@ -52,7 +52,7 @@ jobs:
           except Exception:
               meta = {}
           def set_field(st, key, val):
-              pat = re.compile(r'^%s: .*$' % re.escape(key), re.M)
+              pat = re.compile(r'^%s:[^\n]*(?:\n[ \t][^\n]*)*' % re.escape(key), re.M)
               line = '%s: %s' % (key, val.replace('\n', '\n '))
               if pat.search(st):
                   return pat.sub(lambda m: line, st, count=1)

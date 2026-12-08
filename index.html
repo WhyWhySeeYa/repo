@@ -324,18 +324,9 @@ footer{border-top:1px solid var(--stroke);margin-top:10px}
     return out;
   }
 
-  const DESC_OVERRIDES = {
-    'codes.aurora.kayoko': '剪贴板历史管理，支持搜索、收藏与快捷粘贴。',
-    'com.82flex.unseens': '绕过截图与录屏检测，保护屏幕内容隐私。',
-    'com.exile90.icleanerpros': '系统垃圾清理、启动项与插件管理工具。',
-    'com.hk.crane.cn.rl': 'Crane 简体中文汉化包，需先安装 Crane 本体。',
-    'com.hk.snapper3.cn.rl': 'Snapper3 简体中文汉化包，含控制中心模块。',
-    'com.ngkhoi.26home': 'iOS 26 风格液态玻璃桌面美化（RootHide）。'
-  };
-
   const prep = o => ({
     name: o.Name || o.Package, id: o.Package, version: o.Version || '', arch: o.Architecture || '',
-    section: o.Section || '', desc: DESC_OVERRIDES[o.Package] || (o.Description || '').trim(), size: Number(o.Size || 0),
+    section: o.Section || '', desc: (o.Description || '').trim(), size: Number(o.Size || 0),
     author: o.Author || o.Maintainer || '', depends: o.Depends || '', conflicts: o.Conflicts || '',
     file: (o.Filename || '').replace(/^\.\//, ''),
     icon: /^(https:\/\/|icons\/)/i.test(o.Icon || '') ? o.Icon : ''

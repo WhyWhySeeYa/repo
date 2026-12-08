@@ -3,10 +3,12 @@
     "section": "RootHide"
   },
   "codes.aurora.kayoko": {
-    "section": "RootHide"
+    "section": "RootHide",
+    "description": "剪贴板历史管理，支持搜索、收藏与快捷粘贴。"
   },
   "com.82flex.unseens": {
-    "section": "RootHide"
+    "section": "RootHide",
+    "description": "绕过截图与录屏检测，保护屏幕内容隐私。"
   },
   "com.dao.appstoretroller": {
     "section": "RootHide"
@@ -18,19 +20,23 @@
     "section": "RootHide"
   },
   "com.exile90.icleanerpros": {
-    "section": "RootHide"
+    "section": "RootHide",
+    "description": "系统垃圾清理、启动项与插件管理工具。"
   },
   "com.hk.crane.cn.rl": {
-    "section": "RootHide"
+    "section": "RootHide",
+    "description": "Crane 简体中文汉化包，需先安装 Crane 本体。"
   },
   "com.hk.snapper3.cn.rl": {
-    "section": "RootHide"
+    "section": "RootHide",
+    "description": "Snapper3 简体中文汉化包，含控制中心模块。"
   },
   "com.iosdump.appdata": {
     "section": "RootHide"
   },
   "com.ngkhoi.26home": {
-    "section": "RootHide"
+    "section": "RootHide",
+    "description": "iOS 26 风格液态玻璃桌面美化（RootHide）。"
   },
   "com.sini.snapper3": {
     "section": "RootHide"
